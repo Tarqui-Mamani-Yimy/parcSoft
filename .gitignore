@@ -1,0 +1,58 @@
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Caché de los guiones de Python que arman los entregables (`backend-tool/scripts/`).
+# Son binarios recompilados en cada ejecución y cambian de nombre con la versión
+# del intérprete: versionarlos solo produce conflictos que nadie sabe resolver.
+__pycache__/
+*.pyc
+
+.env
+.env.local
+.env.*.local
+
+.vite/
+dev-dist/
+.DS_Store
+Thumbs.db
+
+# Salida del generador durante pruebas manuales
+generator/out/
+salida/
+tmp/
+*.zip
+
+# Ficheros de trabajo de una sesión: proyectos generados a mano para pasarles
+# javac, respuestas del proveedor guardadas para mirarlas, guiones de usar y
+# tirar. Ninguno es parte del proyecto. `tmp-pizarra.png` sí lo es —es la foto
+# de pizarra que sirve de fixture— y por eso se exceptúa.
+tmp-*/
+tmp-*.mjs
+tmp-*.mts
+tmp-*.json
+!tmp-pizarra.png
+
+# Datos del servidor: proyectos, usuarios, documentos colaborativos y el secreto
+# de sesión que se genera solo cuando SESSION_SECRET no viene del entorno.
+datos/
+backend-tool/datos/
+
+# La maqueta de la que salió el lenguaje visual actual. Es un árbol React
+# completo —10.000 líneas— pero sin backend: cada función está fingida con un
+# `setTimeout` que devuelve datos escritos a mano, y llama a Gemini desde el
+# navegador, que exige la clave en el bundle del cliente. No entra en el
+# repositorio por dos motivos: no forma parte de la compilación, y tener dos
+# árboles React parecidos es la forma más segura de que alguien edite el que no
+# es. Lo que se aprovechó de ella —paleta, redondeo, elevación— está portado a
+# `frontend/src/estilos.css`, con las pruebas de `estilos.test.ts` recalibradas
+# en el mismo commit.
+gemini_front/
+
+# Lista personal de ideas; no se publica.
+posible.md
+
+# Local agent skill registry cache
+.atl/

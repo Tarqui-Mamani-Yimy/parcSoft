@@ -1,0 +1,7357 @@
+/*
+ * Estilos de la aplicación.
+ *
+ * Una hoja sola, sin framework. El repertorio visual es pequeño —barra, lienzo,
+ * panel, formularios— y las variables de color bastan para mantenerlo coherente;
+ * traer un sistema de diseño entero para esto añadiría más superficie que orden.
+ */
+
+/*
+ * Las fuentes van dentro del repositorio, no en un `<link>` a Google.
+ * ------------------------------------------------------------------
+ * La maqueta las pedía con `<link href="fonts.googleapis.com">`, que es una
+ * línea y funciona. Aquí no vale: esta aplicación tiene que servir sin
+ * conexión, y una fuente que llega por red no falla con un error —cae en
+ * silencio a `system-ui` y la interfaz se ve distinta justo el día en que se
+ * está presumiendo de que funciona sin internet. Un fallo que solo aparece en
+ * la demo es peor que uno que aparece siempre.
+ *
+ * Son cuatro ficheros y 98 KB porque Google sirve estas dos familias como
+ * **fuentes variables**: un solo `.woff2` cubre todo el eje de peso, así que
+ * los cuatro pesos que usa la hoja —400, 500, 600 y 700— salen del mismo
+ * fichero en vez de pedir uno por peso. De ahí el `font-weight` con rango en
+ * vez de un número: es lo que le dice al navegador que puede interpolar.
+ *
+ * Solo `latin` y `latin-ext`. El español entra entero en `latin`; `latin-ext`
+ * se queda por los nombres propios de las clases del diagrama, que los escribe
+ * quien quiera. Los subconjuntos cirílico, griego y vietnamita —que son la
+ * mayor parte de lo que sirve Google— no se descargan.
+ *
+ * `font-display: swap` a propósito: antes que esperar a la fuente, se pinta
+ * con la del sistema y se cambia al llegar. Con los ficheros en local la
+ * ventana es de milisegundos.
+ *
+ * Licencia: las dos son SIL Open Font License 1.1, que permite redistribuirlas
+ * dentro del proyecto. Plus Jakarta Sans es de Tokotype; Fira Code, de Nikita
+ * Prokopov sobre la Fira Mono de Mozilla.
+ */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fuentes/plus-jakarta-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fuentes/plus-jakarta-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Fira Code';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('/fuentes/fira-code-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Fira Code';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('/fuentes/fira-code-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  /*
+    La rampa es gris azulado, y esta vez a propósito.
+    -------------------------------------------------
+    Durante una etapa esta rampa fue estrictamente neutra —desviación máxima de
+    6 puntos entre el canal más alto y el más bajo— con un motivo que era bueno:
+    un acento azul sobre un cromo que ya es azul no destaca, porque no contrasta
+    en tono con lo que lo rodea.
+
+    El acento ya no es azul, es cian. Contra una rampa fría de tono azul, un
+    cian saturado sigue separándose por croma aunque comparta familia, así que
+    la razón que obligaba al gris estricto ya no aplica. Lo que se gana a cambio
+    es una interfaz que no parece de aluminio bajo un proyector.
+
+    La desviación llega ahora a 36 puntos en `--texto-2`, y el techo de la
+    prueba en `estilos.test.ts` se subió de 6 a 40 en la misma decisión que
+    escribió estos colores. Lo que la prueba sigue impidiendo es que la rampa se
+    tiña *más* de lo que se decidió aquí.
+  */
+  --fondo: #020617;
+  --fondo-2: #0f172a;
+  --fondo-3: #1e293b;
+  --borde: #334155;
+  --texto: #f8fafc;
+  --texto-2: #94a3b8;
+  /*
+    El acento es cian, y sí, es saturado.
+    -------------------------------------
+    Aquí hubo antes un `#7fa2c2` azul acero, elegido para no competir con el
+    diagrama, y antes de él un `#5b9cff` que se retiró por ser «el azul de
+    plantilla». El cian de ahora tiene un rango de 204 y es, sin rodeos, más
+    llamativo que los dos.
+
+    Es una decisión tomada con las dos opciones delante y sabiendo lo que cuesta:
+    el cromo pesa más en la pantalla que antes. A cambio, la herramienta se lee
+    a distancia en una proyección, que es donde se defiende.
+
+    Sigue reservado a lo mismo que antes —selección, foco y estado de la
+    conexión—, y esa disciplina es la que evita que el color extra se convierta
+    en ruido: si se usara también para decorar, el diagrama dejaría de ser lo
+    más fuerte de la pantalla.
+  */
+  --acento: #22d3ee;
+  /*
+    Los tres semánticos, en la misma clave que el acento.
+    ----------------------------------------------------
+    Fueron `#4ecb8f`, `#ffd24a` y `#ff5b7f` —menta, rotulador y rosa—, luego los
+    apagados `#6fae86`, `#c9a86a` y `#d0726f`, y ahora vuelven a ser vivos.
+
+    Lo que no cambia, y es lo único que de verdad importa aquí, es que los tres
+    se distingan entre sí y del acento: un aviso que se confunde con un error es
+    peor que uno feo. Están a 232 y 296 de distancia euclídea del acento y a 153
+    entre ellos, comprobado en la prueba de las vías de entrada.
+  */
+  --exito: #34d399;
+  --aviso: #fbbf24;
+  --error: #fb7185;
+
+  /*
+    Doce píxeles, no dos.
+    ---------------------
+    Aquí ponía dos, con el argumento de que en una rejilla densa de paneles
+    acoplados cada esquina redondeada deja un triángulo de fondo entre dos
+    elementos que deberían leerse como contiguos.
+
+    El argumento sigue siendo cierto y por eso el radio grande **no se aplica a
+    los paneles acoplados**, que siguen encajando a hueso: se aplica a lo que
+    flota —diálogos, tarjetas del tablero, campos y botones—, que es donde el
+    redondeo se lee como suavidad y no como una retícula rota.
+  */
+  --radio: 12px;
+  /*
+    El radio de lo que sí forma retícula: campos dentro de un formulario, celdas
+    y controles pegados a un borde. Existe para no tener que elegir entre una
+    tarjeta con esquinas de tarjeta y una rejilla que encaje.
+  */
+  --radio-ajustado: 6px;
+  /*
+    El tercero existe para una sola cosa, y por eso es un token y no un número
+    suelto: la superficie donde la guía contesta.
+
+    No es una tarjeta más de la rejilla. Es lo que se mira mientras algo habla, y
+    ahí el borde recto se lee como «un cuadro de texto» mientras que el borde muy
+    redondeado se lee como «alguien está diciendo esto». Es la forma del
+    bocadillo, y es la que usan los asistentes de voz por ese motivo y no por
+    moda. Con veinticuatro píxeles los controles pequeños de dentro salen ya en
+    forma de pastilla sin necesitar un cuarto valor.
+
+    No se extiende a los paneles acoplados: el argumento de los doce píxeles
+    sigue en pie y una retícula con esquinas de bocadillo es justo lo que no se
+    quiere.
+  */
+  --radio-amplio: 24px;
+
+  /*
+    Medidas de la interfaz de escritorio.
+    ------------------------------------
+    Están aquí y no repartidas por la hoja porque las cuatro se leen desde
+    JavaScript o desde varias reglas a la vez: el ancho del riel lo escribe
+    `EditorDiagrama` en `--ancho-izquierda` cuando una columna se pliega, y el
+    alto de fila lo comparten el árbol, la paleta y las listas del historial.
+
+    Doce píxeles no es «letra pequeña»: es la densidad de una herramienta que se
+    mira ocho horas y en la que hay que ver el árbol entero sin desplazarse. Los
+    catorce de antes eran los de una página web que se lee una vez.
+  */
+  --fuente-ui: 12px;
+  --fila-alto: 22px;
+  --riel-ancho: 28px;
+  --barra-alto: 24px;
+  --panel-ancho: 260px;
+
+  /*
+    Los cuatro colores que estaban escritos a mano en las reglas de los botones.
+    Se convierten en variables porque el tema claro los necesita distintos: un
+    hover que aclara sobre fondo oscuro tiene que oscurecer sobre fondo claro, y
+    el texto de un botón de acento pasa de casi negro a blanco.
+  */
+  --realce: #1e293b;
+  --borde-fuerte: #475569;
+  /* El acento aclarado del hover: 12.9:1 contra `--sobre-acento`. */
+  --acento-2: #67e8f9;
+  /*
+    Casi negro con un poso teal. No es `#000`: sobre el cian del botón, un negro
+    puro corta demasiado y el rótulo se lee como un agujero.
+
+    Su luminancia está atada a algo que no se ve desde aquí. La ficha de
+    presencia pinta la inicial de cada participante con este color sobre el
+    color del participante, así que aclararlo apaga esas ocho iniciales a la vez.
+    Con `#042f2e` —el primer valor que se probó— dos de los ocho caían a 3.7:1 y
+    suspendían AA. Este deja el peor caso en 4.79:1.
+  */
+  --sobre-acento: #021513;
+
+  /*
+    La sombra, que vuelve pero acotada.
+    -----------------------------------
+    Esta hoja llegó a prohibir las sombras difusas enteras, y por un motivo que
+    sigue siendo bueno: una sombra de 20 o 60 px dice «esto levita», que es el
+    idioma de la interfaz de tarjetas, y aquí hay paneles acoplados que no
+    levitan —comparten canaleta y tienen que encajar—. La regla, sin embargo,
+    estaba mal dirigida: prohibía la sombra en todas partes cuando lo que
+    sobraba era en los paneles.
+
+    Un diálogo sobre el velo, un desplegable y el aviso flotante sí están en
+    otra capa, y ahí la sombra no decora: dice cuál de las dos superficies
+    recibe el clic. Se permite en esos cinco sitios —la lista está en
+    `estilos.test.ts`— y en ninguno más.
+
+    El color no se escribe: se mezcla. En oscuro es el propio fondo llevado a
+    opaco, y en claro el color del texto al 16%, porque una sombra negra sobre
+    blanco ensucia y una sombra blanca sobre negro no existe. Como el resto de
+    las superficies, el tema claro solo redefine `--sombra-color` y esta se
+    recalcula sola.
+  */
+  --sombra-color: color-mix(in srgb, var(--fondo) 82%, transparent);
+  --sombra: 0 12px 28px -8px var(--sombra-color);
+
+  /*
+    Superficies de estado, derivadas en vez de escritas.
+    ---------------------------------------------------
+    Antes había 29 colores literales repartidos por la hoja —`var(--superficie-error)` para el
+    fondo de un error, `var(--borde-error)` para su borde, `var(--superficie-aviso)` para un aviso— y
+    `[data-tema='claro']` solo redefinía variables. El resultado es que el tema
+    claro tenía parches granate y marrón oscuro sobre blanco: nadie lo había
+    mirado porque el tema claro se usa para proyectar, y se proyecta el lienzo,
+    no los diálogos de error.
+
+    Definirlas con `color-mix()` sobre los tokens las arregla de una vez y para
+    siempre. Aunque se declaren aquí, en el bloque oscuro, `var(--error)` y
+    `var(--fondo-2)` se resuelven contra el valor que tenga el `:root` en ese
+    momento; cuando el tema claro los redefine, estas se recalculan solas. No
+    hay una segunda copia que mantener sincronizada, que es exactamente por
+    donde se estropeó la primera vez.
+
+    14% tiñe lo justo para que se lea como una zona; 42% da un borde que se ve
+    sin convertirse en un marco de colores.
+  */
+  --superficie-error: color-mix(in srgb, var(--error) 14%, var(--fondo-2));
+  --superficie-error-fuerte: color-mix(in srgb, var(--error) 26%, var(--fondo-2));
+  --borde-error: color-mix(in srgb, var(--error) 42%, var(--fondo-2));
+  --superficie-aviso: color-mix(in srgb, var(--aviso) 14%, var(--fondo-2));
+  --borde-aviso: color-mix(in srgb, var(--aviso) 42%, var(--fondo-2));
+  --superficie-exito: color-mix(in srgb, var(--exito) 14%, var(--fondo-2));
+  --superficie-info: color-mix(in srgb, var(--acento) 14%, var(--fondo-2));
+
+  /*
+    El fondo del visor de fotos es negro en los dos temas, y es correcto: se
+    mira una fotografía, y cualquier tinte falsea los colores de lo que se está
+    revisando. Es un token y no un `#000` suelto para que la prueba que prohíbe
+    literales no tenga que llevar excepciones.
+  */
+  --lupa-fondo: #000000;
+
+  /*
+    La monoespaciada, en un sitio.
+
+    Estaba escrita a mano en cuatro reglas y ya había divergido: dos pedían
+    `'Cascadia Code'` y dos `'Cascadia Mono'`, que son dos tipografías distintas
+    —la primera lleva ligaduras—, así que el atributo de una clase y el nombre
+    de un fichero generado podían salir con formas de letra diferentes en la
+    misma pantalla. Nadie eligió eso; se coló copiando una regla.
+  */
+  --mono: 'Fira Code', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /*
+    Paleta propia del Modo IA inmersivo.
+    -----------------------------------
+    Atmósfera diferenciada con tonos noche, índigo y violeta, con contraste AA.
+  */
+  --ia-fondo: #060411;
+  --ia-fondo-2: #0e0b20;
+  --ia-fondo-3: #181334;
+  --ia-borde: #2c2554;
+  --ia-borde-fuerte: #443b78;
+  --ia-realce: #211c42;
+  --ia-texto: #fbfaff;
+  --ia-texto-2: #b2a8eb;
+  --ia-acento: #bd6eff;
+  --ia-acento-2: #d49bfd;
+  --ia-sobre-acento: #060411;
+  --ia-velo: color-mix(in srgb, #060411 50%, transparent);
+  --ia-sobre-velo: #e6e6f0;
+
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   Tema claro
+   --------------------------------------------------------------------------
+
+   No es una preferencia estética: un diagrama proyectado en un aula con un
+   cañón flojo pierde las líneas finas sobre fondo oscuro, y las cajas se
+   convierten en manchas. Por eso el tema claro cambia sobre todo los fondos y
+   sube el contraste de `--texto-2`, que es el color de las multiplicidades y de
+   los miembros de las clases: lo que primero se borra al proyectar.
+
+   Se aplica por `[data-tema='claro']` en el `<html>` y no por
+   `prefers-color-scheme`. La pregunta no es qué tiene puesto el sistema, sino
+   qué necesita quien está proyectando ahora mismo.
+   -------------------------------------------------------------------------- */
+
+:root[data-tema='claro'] {
+  /*
+    La maqueta de la que sale el tema oscuro no tiene tema claro: es una
+    interfaz de una sola piel. Éste se deriva manteniendo su familia de tono
+    —rampa fría, acento cian— pero no sus valores, porque trasladar un color
+    pensado para fondo negro a fondo blanco es exactamente como se llegó al
+    `--texto-2` de 2.6:1 que estuvo semanas suspendiendo AA.
+
+    La regla al derivarlo: el tono se conserva, la luminancia se invierte.
+  */
+  --fondo: #ffffff;
+  --fondo-2: #f8fafc;
+  --fondo-3: #f1f5f9;
+  --borde: #cbd5e1;
+  --texto: #0f172a;
+  /* 7.5:1 sobre blanco. El `--texto-2` del tema oscuro es `#94a3b8`, que sobre
+     papel blanco da 2.3:1: es el mismo error de traslación de siempre. */
+  --texto-2: #475569;
+  /* El cian del tema oscuro da 1.9:1 sobre blanco —ilegible—, así que aquí baja
+     tres peldaños hasta cyan-700: 5.4:1 sobre blanco, mismo tono. */
+  --acento: #0e7490;
+  /*
+    Verde y no el emerald-700 que le tocaría por familia. `#047857` dista 14 de
+    `--acento` en distancia de canal, y los dos se usan a la vez en la barra de
+    vías de entrada del tablero: pegados y sin separador se leían como un solo
+    tramo. `#15803d` los separa a 84.
+  */
+  --exito: #15803d;
+  --aviso: #a16207;
+  --error: #be123c;
+
+  --realce: #e2e8f0;
+  --borde-fuerte: #94a3b8;
+  /* El hover oscurece, que es lo que corresponde cuando el fondo es claro. */
+  --acento-2: #155e75;
+  --sobre-acento: #ffffff;
+  /*
+    Solo el color de la sombra: el desplazamiento y el desenfoque son los
+    mismos, y `--sombra` los hereda del bloque de arriba. Sobre blanco, el
+    fondo ya no sirve de sombra —sería blanco sobre blanco—, así que la tiñe el
+    color del texto, y al 16%: por encima de eso deja de leerse como una
+    elevación y empieza a leerse como suciedad.
+  */
+  --sombra-color: color-mix(in srgb, var(--texto) 16%, transparent);
+  /*
+    Paleta propia del Modo IA inmersivo en tema claro.
+    --------------------------------------------------
+    Fondo lavanda frío con acento violeta profundo y texto de alto contraste.
+  */
+  --ia-fondo: #fbf9ff;
+  --ia-fondo-2: #f3effc;
+  --ia-fondo-3: #eae2f8;
+  --ia-borde: #cdc0ea;
+  --ia-borde-fuerte: #9a86cf;
+  --ia-realce: #e3d7f7;
+  --ia-texto: #1f103c;
+  --ia-texto-2: #574878;
+  --ia-acento: #7022ba;
+  --ia-acento-2: #581c87;
+  --ia-sobre-acento: #ffffff;
+  --ia-velo: color-mix(in srgb, #060411 62%, transparent);
+  --ia-sobre-velo: #e6e6f0;
+}
+
+* {
+  box-sizing: border-box;
+  /*
+    La barra de desplazamiento, del color de la interfaz.
+    -----------------------------------------------------
+    Sin esto el navegador pinta la suya: en Windows, una banda clara de 17 px
+    con dos flechas y un pulgar gris. Sobre un fondo `#020617` no se lee como
+    parte de la aplicación, se lee como el marco de otra cosa que se ha colado
+    dentro, y aparece en más de veinte sitios —el tablero de proyectos, los
+    paneles, cada modal— porque cualquier caja con `overflow-y: auto` la trae.
+
+    No se esconde, se viste. Un `::-webkit-scrollbar { display: none }` deja la
+    página exactamente igual de larga pero sin decir que lo es, y entonces el
+    contenido de abajo solo lo encuentra quien se le ocurra girar la rueda. Aquí
+    hay tarjetas de proyecto por debajo del pliegue: la barra es la única señal
+    de que están.
+
+    `thin` y `--borde` son la respuesta a las dos cosas que molestan por
+    separado —el ancho y el color—, y el carril transparente deja ver el fondo
+    del panel en vez de abrir un canal claro a su lado. Son las propiedades
+    estándar, que Chrome entiende desde la 121 y Firefox desde siempre; en un
+    navegador que no las entienda sale la barra de antes, que es fea pero
+    funciona, y no una página sin forma de bajar.
+  */
+  scrollbar-width: thin;
+  scrollbar-color: var(--borde) transparent;
+}
+
+html,
+body,
+#raiz {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--texto);
+  /*
+    13 px con interlineado 1.45 en vez de 14/1.5. La rebaja parece cosmética y
+    no lo es: el árbol del proyecto y la paleta viven en columnas de 260 px, y
+    cada píxel de altura de línea son entradas que dejan de verse a la vez. El
+    lienzo no cambia —sus textos van en el SVG con tamaños propios—, así que la
+    densidad solo afecta a la interfaz que la rodea, que es donde hacía falta.
+  */
+  font: 13px/1.45 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   Elementos comunes
+   -------------------------------------------------------------------------- */
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+.boton,
+button {
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.boton:hover:not(:disabled),
+button:hover:not(:disabled) {
+  background: var(--realce);
+  border-color: var(--borde-fuerte);
+}
+
+/*
+  Un botón desactivado se apagaba con `opacity: 0.4`. Sobre el fondo oscuro
+  quedaba en un gris de 2:1 y sobre el fondo claro peor todavía: ilegible, no
+  «apagado». Se sustituye por un color explícito —el mismo gris secundario que
+  ya cumple AA en los dos temas— para que se siga distinguiendo del botón vivo
+  sin dejar de poder leerse qué es lo que no se puede pulsar.
+*/
+button:disabled,
+.boton:disabled {
+  background: var(--fondo-2);
+  border-color: var(--borde);
+  color: var(--texto-2);
+  cursor: not-allowed;
+}
+
+.boton--primario {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 600;
+}
+
+.boton--primario:hover:not(:disabled) {
+  background: var(--acento-2);
+  border-color: var(--acento-2);
+}
+
+.boton--peligro {
+  border-color: var(--borde-error);
+  color: var(--error);
+  width: 100%;
+  margin-top: 16px;
+}
+
+.boton--discreto {
+  background: transparent;
+  border-color: transparent;
+  color: var(--texto-2);
+}
+
+.boton--enlace {
+  background: none;
+  border: none;
+  color: var(--acento);
+  text-decoration: underline;
+  padding: 4px;
+}
+
+.boton--activo {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+/* --------------------------------------------------------------------------
+   Iconos
+   --------------------------------------------------------------------------
+
+   Un SVG en línea es, por defecto, `display: inline`, y como tal se sienta
+   sobre la línea base con el hueco del descendente debajo: puesto al lado de
+   una palabra queda tres píxeles alto. `vertical-align: -0.125em` lo baja hasta
+   el centro óptico de la minúscula, que es donde el ojo espera un símbolo.
+
+   `flex: none` importa dentro de los botones: sin él, un icono metido en un
+   contenedor flex con poco espacio se comprime en horizontal y el trazo, que se
+   dibujó para 16×16, se deforma.
+   -------------------------------------------------------------------------- */
+
+.icono {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  vertical-align: -0.125em;
+  /* Sin relleno y con trazo del color del texto: el icono hereda el estado del
+     botón —deshabilitado, activo, sobre acento— sin una regla por cada caso. */
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/*
+  Botón que solo lleva icono.
+  ---------------------------
+  El relleno horizontal de 12 px de un botón normal está pensado para que un
+  rótulo respire; alrededor de un cuadrado de 16 px produce un botón el doble de
+  ancho que alto. Aquí es cuadrado, y en el móvil se estira a 32 px, que sigue
+  por debajo de los 44 recomendados pero es lo que cabe en una barra de
+  herramientas: los controles que de verdad se usan con el pulgar —la paleta, la
+  ayuda— sí llegan a 44.
+
+  Todos los que llevan esta clase tienen `aria-label`; sin él, un botón así es
+  un cuadrado mudo para quien usa lector de pantalla.
+*/
+.boton--icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  min-width: 24px;
+  line-height: 0;
+}
+
+input,
+select {
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 6px 8px;
+  min-width: 0;
+}
+
+input:focus,
+select:focus {
+  outline: 2px solid var(--acento);
+  outline-offset: -1px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.campo > span {
+  color: var(--texto-2);
+  font-size: 12px;
+}
+
+.fila-formulario {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.fila-formulario input {
+  flex: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Barra de menú
+   --------------------------------------------------------------------------
+
+   La segunda capa de la interfaz. La barra de herramientas enseña las seis o
+   siete órdenes que se usan cada minuto; todo lo demás vive aquí, agrupado por
+   sustantivo —Archivo, Edición, Ver, Modelo— en vez de amontonado en una fila
+   que se desborda. Es la organización que tiene cualquier herramienta de
+   modelado desde hace cuarenta años, y por eso no hay que explicarla: quien
+   busca «exportar» abre Archivo antes de leer nada.
+
+   Reemplaza al botón «⋯ Más» que en el móvil escondía media aplicación. Aquel
+   creaba dos organizaciones distintas, una por tamaño de pantalla; esta es la
+   misma en el portátil y en el teléfono.
+   -------------------------------------------------------------------------- */
+
+.menu {
+  /* Ancla del desplegable: se coloca con `left` medido sobre el rótulo. */
+  position: relative;
+  /* Ocupa la fila entera para que la barra de herramientas caiga debajo y no
+     al lado. Son dos capas, no dos grupos de la misma. */
+  flex-basis: 100%;
+  /* Sangra hasta los cantos de la barra, comiéndose su relleno. Una línea de
+     separación que se detiene catorce píxeles antes del borde no separa dos
+     capas: parece el subrayado de un título. */
+  margin: -8px -14px 0;
+}
+
+.menu__barra {
+  display: flex;
+  align-items: stretch;
+  /* Un píxel bajo la barra la separa del resto de la cabecera. Es la misma
+     línea que separa el cuerpo del lienzo: la interfaz se estructura con
+     líneas, no con sombras ni con huecos. */
+  border-bottom: 1px solid var(--borde);
+}
+
+/*
+  Los rótulos no son botones con aspecto de botón: no llevan fondo ni marco
+  hasta que se los señala. Un menú con seis cajas dibujadas compite con el
+  contenido y no se lee como una barra, se lee como una fila de botones.
+*/
+.menu__rotulo {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  padding: 3px 10px;
+  color: var(--texto);
+  white-space: nowrap;
+}
+
+.menu__rotulo:hover:not(:disabled) {
+  background: var(--realce);
+  border-color: transparent;
+}
+
+/*
+  El rótulo del menú desplegado se une visualmente al panel que cuelga de él:
+  mismo fondo, mismo borde y sin línea inferior. Sin esto, el panel parece
+  flotar sin relación con el rótulo que lo abrió.
+*/
+.menu__rotulo--abierto,
+.menu__rotulo--abierto:hover:not(:disabled) {
+  background: var(--fondo-2);
+  border-color: var(--borde);
+  border-bottom-color: var(--fondo-2);
+  margin-bottom: -1px;
+}
+
+.menu__rotulo:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: -2px;
+}
+
+.menu__desplegable {
+  position: absolute;
+  top: 100%;
+  z-index: 20;
+  min-width: 200px;
+  padding: 2px 0;
+  background: var(--fondo-2);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  /*
+    El panel no se envuelve. Un desplegable de seis órdenes se abarca de un
+    vistazo y una orden partida en dos líneas rompe la columna de atajos, que es
+    lo que hace que la lista se lea en diagonal.
+  */
+  white-space: nowrap;
+}
+
+/*
+  Cada orden es una rejilla de tres columnas: icono, texto y atajo. Las tres se
+  alinean entre filas aunque solo algunas órdenes tengan icono o atajo, y ese
+  alineamiento es justo lo que permite recorrer la lista mirando una sola
+  columna. Con `display: flex` y márgenes, la columna de atajos baila.
+*/
+.menu__orden {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 3px 10px;
+  text-align: left;
+}
+
+.menu__orden:hover:not(:disabled),
+.menu__orden:focus-visible {
+  background: var(--realce);
+  /* Sin contorno: en un menú la fila resaltada ya es la que tiene el foco, y un
+     recuadro encima solo añade ruido a algo que ya está señalado. */
+  outline: none;
+}
+
+.menu__orden:disabled {
+  background: transparent;
+  color: var(--texto-2);
+}
+
+/* El hueco del icono se reserva siempre. Si las órdenes sin icono no lo
+   reservaran, sus rótulos se correrían dieciséis píxeles y la lista dejaría de
+   tener una columna de texto. */
+.menu__icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+}
+
+.menu__texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+  El atajo va en gris y separado a la derecha. En gris porque es una referencia,
+  no una orden: quien lee la lista busca el verbo, y un atajo del mismo color
+  que el verbo obliga a saltárselo en cada línea.
+*/
+.menu__atajo {
+  color: var(--texto-2);
+  padding-left: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu__separador {
+  height: 1px;
+  margin: 3px 0;
+  background: var(--borde);
+}
+
+/* --------------------------------------------------------------------------
+   Barra superior
+   -------------------------------------------------------------------------- */
+
+.barra {
+  display: flex;
+  align-items: center;
+  /* Sin «wrap» la barra desborda en horizontal y los controles de la derecha se
+     salen de la ventana sin ninguna señal de que existen: no aparece scroll,
+     simplemente no se ven. Más vale que la barra crezca hacia abajo. Además la
+     barra de menú es el primer hijo y pide la fila entera, así que el «wrap» es
+     lo que la deja encima del resto en lugar de a su lado. */
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  background: var(--fondo-2);
+  border-bottom: 1px solid var(--borde);
+  flex-shrink: 0;
+}
+
+.barra__titulo {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* El mínimo automático de un ítem flex es el ancho de su contenido; sin
+     esto un título largo se niega a encogerse y es él quien empuja al resto
+     fuera de la pantalla. */
+  min-width: 0;
+}
+
+.barra__herramientas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  /* El hueco entre grupos lo pone `.barra__grupo + .barra__grupo`; aquí solo el
+     mínimo para cuando la barra se parte en dos filas. */
+  gap: 6px 4px;
+  margin-left: auto;
+}
+
+/*
+  Los ocho controles pesaban lo mismo, así que había que leerlos todos para
+  encontrar el que se buscaba. Agrupados por lo que hacen —crear, traer y
+  llevarse, deshacer, generar— se localiza el bloque de un vistazo y solo se
+  leen dos o tres etiquetas.
+*/
+.barra__grupo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Una línea fina en vez de más separación: separar más rompería la barra en dos
+   filas antes de tiempo en pantallas estrechas. */
+.barra__grupo + .barra__grupo {
+  padding-left: 14px;
+  border-left: 1px solid var(--borde);
+}
+
+.grupo-relacion {
+  display: flex;
+  gap: 2px;
+}
+
+/* Aquí vivían las reglas de `.barra__mas`, el botón que en el teléfono
+   desplegaba el resto de la barra. Lo sustituye la barra de menú, que enseña lo
+   mismo en las dos pantallas; sus reglas se borran en vez de quedarse por si
+   acaso, que es como una hoja de estilo acaba con mil líneas que nadie sabe si
+   sirven. */
+
+/* --------------------------------------------------------------------------
+   Indicador de sincronización
+   -------------------------------------------------------------------------- */
+
+.indicador-grupo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 8px;
+}
+
+.indicador {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--texto-2);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.indicador__punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.indicador--bien {
+  color: var(--exito);
+}
+.indicador--bien .indicador__punto {
+  animation: pulso-sync 2.5s ease-in-out infinite;
+}
+.indicador--esperando {
+  color: var(--aviso);
+}
+.indicador--esperando .indicador__punto {
+  animation: latido 1.2s ease-in-out infinite;
+}
+.indicador--offline {
+  color: var(--texto-2);
+}
+.indicador--error {
+  color: var(--error);
+}
+
+@keyframes latido {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes pulso-sync {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.75;
+  }
+}
+
+.presentes {
+  display: flex;
+}
+
+.presentes__ficha {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sobre-acento);
+  border: 2px solid var(--fondo-2);
+  margin-left: -6px;
+  transition: transform 0.15s ease;
+}
+
+.presentes__ficha:hover {
+  transform: translateY(-2px) scale(1.1);
+  z-index: 2;
+}
+
+/* --------------------------------------------------------------------------
+   Editor
+   -------------------------------------------------------------------------- */
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/*
+  Tres columnas, no dos hijos flex.
+  --------------------------------
+  El reparto lo escribe React en `--ancho-izquierda` y `--ancho-derecha`, que
+  valen o unos píxeles o `var(--riel-ancho)` cuando la columna está plegada.
+  Podría haberse pasado un `grid-template-columns` entero desde el componente,
+  pero entonces la hoja de estilos no podría recolocar el mismo marcado en una
+  pantalla estrecha: allí abajo las columnas dejan de ocupar una pista y se
+  superponen al lienzo, y eso solo se puede decidir desde el CSS.
+
+  `minmax(0, 1fr)` para el lienzo y no `1fr`: una pista `1fr` no baja de su
+  tamaño de contenido, y el SVG del diagrama mide lo que mide el diagrama. Con
+  `1fr` a secas, abrir dos paneles con un diagrama grande empujaba las columnas
+  fuera de la ventana en vez de encoger el lienzo.
+*/
+/*
+  Envoltorio del borde animado del Modo IA (`border-beam`). Ocupa el sitio que
+  antes tenía el cuerpo dentro de `.editor`, y el cuerpo lo llena entero.
+*/
+.editor__borde-ia {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.editor__borde-ia > .editor__cuerpo {
+  flex: 1;
+  min-height: 0;
+}
+
+.editor__cuerpo {
+  display: grid;
+  grid-template-columns: var(--ancho-izquierda, auto) minmax(0, 1fr) var(--ancho-derecha, auto);
+  flex: 1;
+  min-height: 0;
+}
+
+.lienzo {
+  background: var(--fondo);
+  touch-action: none;
+  cursor: default;
+  user-select: none;
+  min-width: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Columnas acopladas, canaletas y rieles
+   -------------------------------------------------------------------------- */
+
+.columna {
+  /* `relative` para la canaleta, que se sitúa sobre el borde exterior. Sin ella
+     la canaleta ocuparía su propia pista de la rejilla y el ancho guardado ya
+     no coincidiría con lo que se ve. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--fondo-2);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.columna--izquierda {
+  border-right: 1px solid var(--borde);
+}
+
+.columna--derecha {
+  border-left: 1px solid var(--borde);
+}
+
+.acoplado {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+/*
+  Un panel abierto se reparte el alto sobrante; uno plegado ocupa solo su
+  cabecera. `flex: 1 1 0` con `min-height: 0` es lo que permite que el interior
+  se desplace en vez de estirar la columna: sin el mínimo en cero, una lista
+  larga empujaría los demás paneles fuera de la vista.
+*/
+.acoplado:not(.acoplado--plegado) {
+  flex: 1 1 0;
+}
+
+.acoplado--plegado {
+  flex: 0 0 auto;
+}
+
+.acoplado:last-of-type {
+  border-bottom: none;
+}
+
+.acoplado__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--fondo-3);
+  border-bottom: 1px solid var(--borde);
+  padding-right: 4px;
+  flex: 0 0 auto;
+}
+
+.acoplado--plegado .acoplado__cabecera {
+  border-bottom: none;
+}
+
+.acoplado__titulo {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fuente-ui);
+  font-weight: 600;
+}
+
+.acoplado__interruptor {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: var(--fila-alto);
+  padding: 2px 6px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--texto-2);
+  font-size: var(--fuente-ui);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.acoplado__interruptor:hover:not(:disabled) {
+  background: var(--realce);
+  border: none;
+  color: var(--texto);
+}
+
+.acoplado__flecha {
+  font-size: 10px;
+  width: 10px;
+}
+
+.acoplado__acciones {
+  display: flex;
+  gap: 4px;
+}
+
+.acoplado__cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px;
+}
+
+/*
+  La canaleta.
+  -----------
+  Seis píxeles de ancho reales y otros seis de zona de agarre por fuera del
+  borde: un divisor de un píxel es exacto y se falla al apuntar. Se dibuja como
+  una línea fina y solo se colorea al pasar por encima o al arrastrar, para que
+  no compita visualmente con el borde de la columna.
+*/
+.canaleta {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  z-index: 3;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.canaleta--izquierda {
+  right: -4px;
+}
+
+.canaleta--derecha {
+  left: -4px;
+}
+
+.canaleta:hover,
+.canaleta--activa {
+  background: var(--acento);
+  opacity: 0.55;
+}
+
+.canaleta:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: -1px;
+}
+
+/*
+  El riel de una columna plegada.
+  -----------------------------
+  Títulos girados, no iconos. Un riel de pictogramas obliga a aprender cuál es
+  cuál —y a equivocarse un par de veces antes de aprenderlo— y no ahorra ni un
+  píxel de ancho respecto a una palabra puesta en vertical.
+*/
+.riel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 0;
+  background: var(--fondo-2);
+  overflow: hidden;
+}
+
+.riel--izquierda {
+  border-right: 1px solid var(--borde);
+}
+
+.riel--derecha {
+  border-left: 1px solid var(--borde);
+}
+
+.riel__pestana {
+  writing-mode: vertical-rl;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 8px 0;
+  color: var(--texto-2);
+  font-size: var(--fuente-ui);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.riel__pestana:hover:not(:disabled) {
+  background: var(--realce);
+  border: none;
+  color: var(--texto);
+}
+
+.caja {
+  cursor: grab;
+}
+
+/*
+  El contorno del navegador se dibuja sobre la caja envolvente del grupo SVG y
+  queda pegado al borde; se sustituye por el mismo realce que usa la selección,
+  que además es coherente con lo que se ve al pinchar.
+*/
+.caja:focus {
+  outline: none;
+}
+
+.caja:focus-visible .caja__fondo {
+  stroke: var(--acento);
+  stroke-width: 2;
+}
+
+.caja__fondo {
+  fill: var(--fondo-2);
+}
+
+.caja__nombre {
+  fill: var(--texto);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.caja__nombre--abstracta {
+  font-style: italic;
+}
+
+.caja__estereotipo {
+  fill: var(--texto-2);
+  font-size: 10px;
+}
+
+.caja__linea {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+.caja__miembro {
+  fill: var(--texto-2);
+  font-size: 11px;
+  font-family: var(--mono);
+}
+
+/*
+  Los métodos se distinguen de los atributos por énfasis, no por tono.
+  Antes eran `#9fb4d8`, un azul claro suelto. Teñirlos rompía la regla que rige
+  el resto de la hoja —el acento solo marca selección, foco, error y conexión—,
+  y además metía un tercer color dentro de una caja que ya tiene nombre, línea y
+  miembros. Atributos en `--texto-2` y métodos en `--texto` da la misma
+  separación con la jerarquía que ya existe, y sobrevive al cambio de tema sin
+  una segunda definición.
+*/
+.caja__miembro--metodo {
+  fill: var(--texto);
+}
+
+/*
+  Las etiquetas de las relaciones se pintan con un halo del color del fondo
+  (`paint-order: stroke` dibuja el borde por debajo del relleno). Van encima de
+  la rejilla y a veces encima de otra línea, y un «0..1» cruzado por un trazo
+  gris se lee mal justo cuando más importa distinguirlo de un «1».
+*/
+.relacion__etiqueta,
+.relacion__multiplicidad,
+.relacion__rol {
+  fill: var(--texto-2);
+  font-size: 10px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--fondo);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.relacion__multiplicidad {
+  fill: var(--texto);
+  font-weight: 600;
+}
+
+/*
+  El papel va en cursiva, como en cualquier diagrama UML impreso, para que no
+  se confunda con la cardinalidad que tiene justo debajo: son dos datos del
+  mismo extremo y hay que distinguirlos sin leer cuál está más arriba.
+*/
+.relacion__rol {
+  font-style: italic;
+}
+
+/*
+  La línea de la clase de asociación se atenúa un poco respecto a una relación
+  de verdad: no tiene cardinalidad, ni nombre, ni sentido de navegación, así
+  que remarcarla igual que a las demás la haría parecer una relación más y
+  competiría por la atención con las que sí lo son.
+*/
+.relacion--asociacion {
+  opacity: 0.7;
+}
+
+.etiqueta-cursor {
+  paint-order: stroke;
+  stroke: var(--fondo);
+  stroke-width: 3;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   El lienzo sobre React Flow
+   -------------------------------------------------------------------------- */
+
+/*
+  React Flow trae su propia hoja (`@xyflow/react/dist/style.css`, importada desde
+  `LienzoFlow.tsx`) y viene pensada para un fondo claro: botones blancos con
+  sombra, minimapa blanco, líneas grises. Lo de aquí abajo no es decoración, es
+  traducirla a los tokens de esta hoja para que el tema claro siga funcionando.
+
+  Se hace en CSS y no con las props de color que ofrece cada componente porque
+  esas props toman un valor, no una variable que se recalcule al conmutar de
+  tema: con `<MiniMap maskColor="#0f172a">` el minimapa se quedaría oscuro sobre
+  el tema claro, que es exactamente el fallo que ya se pagó una vez con los
+  colores literales de los diálogos de error.
+*/
+
+/*
+  React Flow mide su contenedor y lo necesita con altura propia. El lienzo
+  anterior era un `<svg>` que se estiraba solo dentro de la pista de la rejilla;
+  este es un `<div>`, y sin `height` se queda en la altura de su contenido, que
+  al principio es cero: el diagrama no llega a dibujarse nunca.
+*/
+.lienzo--flow {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/*
+  Los marcadores de flecha viven en un SVG de tamaño cero, fuera del que dibuja
+  las aristas: React Flow no deja meter un `<defs>` dentro del suyo, pero un
+  `url(#herencia)` se resuelve contra el documento entero. Se saca del flujo para
+  que ese SVG vacío no reserve una línea de altura sobre el diagrama.
+*/
+.lienzo__marcadores {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* El nodo lo posiciona React Flow; lo que aporta esta hoja es el cursor. */
+.react-flow__node .caja {
+  cursor: grab;
+}
+
+.react-flow__node .caja:active {
+  cursor: grabbing;
+}
+
+.react-flow__node .caja > svg {
+  display: block;
+  overflow: visible;
+}
+
+/*
+  Los cuatro conectores, invisibles hasta que hacen falta.
+
+  Un diagrama de clases con cuatro puntos permanentes por caja se lee peor, y lo
+  que tiene que destacar es el modelo. Aparecen al pasar por encima de la caja o
+  al enfocarla con el teclado, que es cuando alguien está a punto de tirar de
+  uno. Siguen recibiendo el ratón con `opacity: 0` —no se ocultan con
+  `visibility`— para que el arrastre pueda empezar sin un primer clic que solo
+  sirva para revelarlos.
+*/
+.caja__conector {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--fondo);
+  background: var(--acento);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+/*
+  `.caja--activa` y no `.react-flow__node.selected`, que era lo primero que se
+  escribió aquí. Son casi lo mismo pero no exactamente: la clase la pone el
+  componente con la unión de las dos selecciones —la nuestra, la que viaja por
+  el documento colaborativo, y la interna de React Flow— así que la caja marcada
+  desde el árbol del proyecto o desde el panel de propiedades también enseña sus
+  conectores. Además deja de depender de un nombre de clase interno de la
+  biblioteca, que no es parte de su API.
+*/
+.react-flow__node .caja:hover .caja__conector,
+.react-flow__node .caja:focus-visible .caja__conector,
+.caja--activa .caja__conector,
+.lienzo--relacionando .caja__conector {
+  opacity: 1;
+}
+
+/*
+  El nombre de quien tiene la clase seleccionada. El color lo pone el componente
+  —es el del participante, que sale de la lista fija de `usePresencia`— y por eso
+  aquí no hay ninguno: solo la forma y la posición.
+*/
+.caja__ajeno {
+  position: absolute;
+  top: -18px;
+  left: 0;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/*
+  Los cursores ajenos, en coordenadas del diagrama.
+
+  Van dentro del `ViewportPortal`, así que React Flow los traslada y los escala
+  con el resto. El `transform` del elemento lo escribe el componente con la
+  posición; lo de aquí es que no capture el ratón y que la etiqueta no se parta.
+*/
+.lienzo__cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.lienzo__cursor svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/*
+  El nombre lo escribe otro participante, así que su largo no lo decidimos
+  nosotros. `nowrap` sin tope convertía un nombre largo en una cinta que cruza
+  el diagrama por encima de las clases. `usePresencia` ya lo corta a 40
+  caracteres al recibirlo; esto es el segundo tope, el visual, para los nombres
+  simplemente largos y no absurdos.
+*/
+.lienzo__cursor span {
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--sobre-acento);
+  white-space: nowrap;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- El cromo: controles, minimapa, fondo y atribución ------------------- */
+
+.react-flow__controls {
+  box-shadow: none;
+}
+
+.react-flow__controls-button {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border: none;
+  border-bottom: 1px solid var(--borde);
+  background: var(--fondo-2);
+  fill: var(--texto-2);
+}
+
+.react-flow__controls-button:hover {
+  background: var(--realce);
+  fill: var(--texto);
+}
+
+.react-flow__controls-button:disabled {
+  fill: var(--borde);
+}
+
+.react-flow__minimap {
+  background: var(--fondo-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+}
+
+.react-flow__minimap-mask {
+  fill: var(--fondo);
+  fill-opacity: 0.6;
+}
+
+.react-flow__minimap-node {
+  fill: var(--borde-fuerte);
+  stroke: none;
+}
+
+/*
+  El velo del pellizco y el rectángulo de selección por arrastre, que React Flow
+  pinta con un azul propio.
+*/
+.react-flow__selection {
+  background: var(--realce);
+  border: 1px solid var(--acento);
+}
+
+/*
+  La línea que se ve mientras se tira de un conector hacia otra caja. Va del
+  color del acento porque es una acción en curso, no una relación ya existente.
+*/
+.react-flow__connectionline .react-flow__connection-path {
+  stroke: var(--acento);
+  stroke-width: 2;
+}
+
+.react-flow__attribution {
+  background: transparent;
+  padding: 2px 5px;
+}
+
+.react-flow__attribution a {
+  color: var(--texto-2);
+  font-size: 9px;
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------
+   Panel de propiedades
+   -------------------------------------------------------------------------- */
+
+/*
+  El panel ya no se dimensiona a sí mismo.
+  ---------------------------------------
+  Tenía `width: 320px`, `flex-shrink: 0`, su propio borde y su propio scroll,
+  porque era un hijo flex del cuerpo del editor. Ahora vive dentro de un panel
+  acoplado que le da ancho, borde y desplazamiento, y si conservara los suyos
+  habría dos cajas con scroll una dentro de otra y un ancho fijo que la canaleta
+  no podría cambiar. Lo que queda es el contenido.
+*/
+.panel {
+  min-width: 0;
+}
+
+.panel__titulo {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-2);
+  margin: 0 0 14px;
+}
+
+.panel__seccion {
+  margin-top: 14px;
+}
+
+.panel__seccion h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--texto-2);
+  margin: 0 0 8px;
+}
+
+.panel__vacio {
+  color: var(--texto-2);
+  font-size: 13px;
+}
+
+.panel__error {
+  background: var(--superficie-error);
+  border: 1px solid var(--borde-error);
+  color: var(--error);
+  border-radius: var(--radio-ajustado);
+  padding: 8px 10px;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.panel__error--flotante {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+}
+
+/* --------------------------------------------------------------------------
+   Árbol del proyecto
+   --------------------------------------------------------------------------
+
+   Filas de 22 px y una sola parada de tabulación para toda la lista. Lo segundo
+   no es un detalle: con una parada por fila, tabular desde la barra hasta el
+   lienzo en un diagrama de treinta clases costaba noventa pulsaciones. El
+   tabulador entra y sale del árbol, y dentro se anda con las flechas —que es
+   como se navega un árbol en cualquier sitio donde ya exista uno—.
+   -------------------------------------------------------------------------- */
+
+.arbol {
+  font-size: var(--fuente-ui);
+}
+
+.arbol__raiz {
+  margin: 0 0 4px;
+  padding: 0 2px;
+  font-weight: 600;
+  color: var(--texto-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arbol__fila {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--fila-alto);
+  border-radius: var(--radio-ajustado);
+  cursor: default;
+  white-space: nowrap;
+  /* El nombre lo escribe quien quiera —o lo escribe un OCR— y puede ser
+     larguísimo. Se corta con puntos suspensivos en vez de ensanchar la columna,
+     que arrastraría el lienzo. El `title` del elemento sigue diciéndolo entero. */
+  overflow: hidden;
+}
+
+.arbol__fila:hover {
+  background: var(--fondo-3);
+}
+
+.arbol__fila--activa {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.arbol__fila--activa .arbol__detalle,
+.arbol__fila--activa .arbol__marca {
+  color: var(--sobre-acento);
+}
+
+.arbol__fila:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: -2px;
+}
+
+.arbol__fila--grupo {
+  font-weight: 600;
+  color: var(--texto-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.arbol__fila--miembro {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--texto-2);
+}
+
+.arbol__flecha {
+  flex: 0 0 10px;
+  font-size: 9px;
+  color: var(--texto-2);
+}
+
+/*
+  La letra del tipo (C, I, E, A) en un cuadradito. Es lo que distingue de un
+  vistazo una interfaz de una clase sin gastar una palabra por fila, y sobrevive
+  a que el nombre se corte, que es justo cuando hace falta.
+*/
+.arbol__marca {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radio-ajustado);
+  border: 1px solid var(--borde);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--texto-2);
+}
+
+.arbol__marca--i {
+  border-color: var(--acento);
+}
+.arbol__marca--a {
+  font-style: italic;
+}
+.arbol__marca--e {
+  border-color: var(--exito);
+}
+
+.arbol__etiqueta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arbol__detalle {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--texto-2);
+  font-size: 11px;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   Paleta de elementos y relaciones
+   --------------------------------------------------------------------------
+
+   Botones con símbolo y palabra, no iconos a secas. Las seis relaciones de UML
+   se distinguen por la punta de la flecha y el relleno del rombo, y nadie
+   recuerda cuál de los dos rombos era la composición: el símbolo sirve para
+   reconocerla una vez aprendida, la palabra para aprenderla.
+   -------------------------------------------------------------------------- */
+
+.paleta {
+  font-size: var(--fuente-ui);
+}
+
+.paleta__titulo {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--texto-2);
+}
+
+.paleta__titulo:first-child {
+  margin-top: 0;
+}
+
+.paleta__rejilla {
+  display: grid;
+  /* Una columna cuando la columna es estrecha, dos cuando cabe. `auto-fill` con
+     un mínimo de 108 px lo resuelve sin una sola consulta de medios: la paleta
+     se adapta al ancho que le haya dejado la canaleta, no al de la ventana. */
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 3px;
+}
+
+.paleta__boton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 6px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radio-ajustado);
+  font-size: var(--fuente-ui);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.paleta__boton:hover:not(:disabled) {
+  background: var(--fondo-3);
+  border-color: var(--borde);
+}
+
+.paleta__boton:disabled {
+  background: none;
+  border-color: transparent;
+}
+
+.paleta__boton--activo {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.paleta__boton--activo:hover:not(:disabled) {
+  background: var(--acento-2);
+  border-color: var(--acento-2);
+  color: var(--sobre-acento);
+}
+
+/* El símbolo era un carácter monoespaciado y ahora es un SVG, así que la
+   familia tipográfica sobra; queda la anchura fija, que es lo que alinea los
+   rótulos en una columna aunque los dibujos tengan distinto ancho de tinta. */
+.paleta__simbolo {
+  flex: 0 0 18px;
+  color: var(--texto-2);
+}
+
+.paleta__boton--activo .paleta__simbolo {
+  color: var(--sobre-acento);
+}
+
+.paleta__nota {
+  margin: 10px 0 0;
+  color: var(--texto-2);
+  font-size: 11px;
+  white-space: normal;
+}
+
+/* --------------------------------------------------------------------------
+   Barra del pulgar
+   --------------------------------------------------------------------------
+
+   Cinco botones grandes pegados al canto de abajo. Solo existe en pantalla
+   estrecha, y no porque allí «quepa menos»: es que la esquina de arriba a la
+   izquierda, que con un ratón es la más cómoda, con un pulgar es la más lejana.
+   La misma disposición que estaba bien en el portátil estaba mal en el
+   teléfono, y no se arregla encogiendo nada.
+
+   El componente se monta y se desmonta desde React, así que aquí no hay ningún
+   `display: none` que esconda la barra en el escritorio: lo que no se dibuja no
+   necesita ocultarse, y además así no queda tabulable.
+   -------------------------------------------------------------------------- */
+
+.barra-pulgar {
+  display: flex;
+  flex: 0 0 auto;
+  background: var(--fondo-2);
+  border-top: 1px solid var(--borde-fuerte);
+  /*
+    Con navegación por gestos, la franja del sistema se come el canto inferior.
+    Sin esto, el borde de abajo de los cinco botones queda debajo de la barrita
+    de inicio: se ven enteros y no responden en su tercio inferior, que es
+    exactamente el trozo que toca un pulgar que viene desde abajo.
+  */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/*
+  Los cinco reparten el ancho a partes iguales, `1fr` cada uno.
+
+  Es a propósito que «Composición» y «Clase» midan lo mismo aunque uno tenga
+  once letras y el otro cinco: si cada botón midiera su texto, el sitio de cada
+  acción cambiaría al cambiar el tipo de relación armado, y la barra se aprende
+  por posición. `min-width: 0` para que el rótulo largo no ensanche su columna.
+*/
+.barra-pulgar__boton {
+  flex: 1 1 0;
+  min-width: 0;
+  /* El mínimo táctil publicado. El número vive en `barra-pulgar.ts` como
+     `LADO_TACTIL` y `estilos.test.ts` comprueba que esta cifra no baje de él. */
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 2px;
+  background: none;
+  border: none;
+  /* La separación entre botones es una línea, no un hueco: un hueco sería
+     superficie muerta justo donde más se falla al apuntar. Tocar entre dos
+     botones acierta siempre en uno de los dos. */
+  border-left: 1px solid var(--borde);
+  /* Los dos píxeles del subrayado del botón hundido los reserva siempre, en
+     transparente. Si solo los tuviera el activo, los cinco iconos pegarían un
+     salto de dos píxeles cada vez que se arma o se desarma la relación. */
+  border-bottom: 2px solid transparent;
+  color: var(--texto-2);
+  font-size: 10px;
+  line-height: 1.1;
+}
+
+.barra-pulgar__boton:first-child {
+  border-left: none;
+}
+
+.barra-pulgar__boton:active:not(:disabled) {
+  background: var(--fondo-3);
+}
+
+/*
+  El botón hundido se marca de tres formas a la vez —fondo, color y subrayado—
+  y no solo con el color: en un teléfono al sol el matiz de una letra de 10 px
+  no se distingue, y «la herramienta de relación está armada» cambia lo que hace
+  arrastrar una caja. Quien no lo vea tiene además el `aria-pressed`.
+
+  El subrayado es un borde y no una sombra interior. Podría dibujarse con
+  `box-shadow: inset`, pero en esta hoja la sombra significa «esto flota sobre
+  otra capa y recibe el clic», y un botón de una barra pegada al canto no flota
+  sobre nada. `estilos.test.ts` lo comprueba.
+*/
+.barra-pulgar__boton--activo {
+  background: var(--fondo-3);
+  color: var(--acento);
+  border-bottom-color: var(--acento);
+}
+
+.barra-pulgar__boton:disabled {
+  color: var(--texto-2);
+  opacity: 0.45;
+}
+
+.barra-pulgar__simbolo {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+/*
+  El rótulo se recorta antes que envolverse. Dos líneas en un botón y una en el
+  de al lado desalinean los cinco iconos, y un icono que se mueve de altura
+  según el tipo de relación armado deja de reconocerse de reojo.
+*/
+.barra-pulgar__rotulo {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Barra de estado
+   --------------------------------------------------------------------------
+
+   Abajo va lo que se consulta de reojo y nunca se busca. El aumento estaba en
+   ninguna parte: después de un pellizco no había forma de saber si el diagrama
+   se veía al 40 % o al 300 %, ni de volver al 100 % salvo a fuerza de rueda.
+   -------------------------------------------------------------------------- */
+
+.barra-estado {
+  display: flex;
+  /* `stretch` y no `center`: las líneas que separan las casillas tienen que
+     llegar de arriba abajo de la barra. Una línea corta, centrada, se lee como
+     un guion perdido entre dos palabras. */
+  align-items: stretch;
+  flex: 0 0 auto;
+  min-height: var(--barra-alto);
+  background: var(--fondo-2);
+  border-top: 1px solid var(--borde);
+  font-size: 11px;
+  color: var(--texto-2);
+  /* En un móvil con navegación por gestos la barra del sistema se come el borde
+     inferior, y con él los botones del zoom. */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/*
+  Casillas, no una fila de textos separados por aire.
+  ---------------------------------------------------
+  Con `gap: 12px` los cuatro datos —aumento, recuento, selección, conexión— se
+  leían como una sola frase entrecortada, y había que decidir en cada mirada
+  dónde acababa uno y empezaba el siguiente. Una línea vertical de un píxel
+  convierte cada uno en un campo con límites, que es como se lee la barra de
+  estado de cualquier IDE: se mira la tercera casilla, no «el texto que hay
+  después del segundo punto medio».
+
+  El separador va como `border-left` de cada hijo y no como elemento aparte
+  porque así no hay nada que añadir al JSX cuando mañana aparezca un quinto dato,
+  y porque un separador que es un `<div>` acaba anunciándose a los lectores de
+  pantalla.
+*/
+.barra-estado > * {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-left: 1px solid var(--borde);
+}
+
+.barra-estado > *:first-child {
+  border-left: none;
+}
+
+.barra-estado__zoom {
+  gap: 2px;
+}
+
+.barra-estado__boton {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radio-ajustado);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.barra-estado__boton:hover:not(:disabled) {
+  background: var(--fondo-3);
+  border-color: var(--borde);
+}
+
+.barra-estado__boton:disabled {
+  background: none;
+  border-color: transparent;
+  color: var(--texto-2);
+  opacity: 0.6;
+}
+
+.barra-estado__boton--ancho {
+  min-width: auto;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.barra-estado__valor {
+  min-width: 42px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+}
+
+.barra-estado__dato {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* `display: block` en vez del `flex` que hereda de la regla de casilla: el
+     recorte con puntos suspensivos solo funciona sobre una caja de texto. */
+  display: block;
+  line-height: var(--barra-alto);
+}
+
+/* Lo que hay seleccionado empuja al indicador de sincronización a la derecha y
+   es lo único que puede encogerse: los demás datos son cortos y fijos. */
+.barra-estado__seleccion {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.barra-estado .indicador-grupo {
+  margin-left: 0;
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lista__fila {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--fondo-3);
+  border-radius: var(--radio-ajustado);
+  padding: 4px 6px;
+}
+
+.lista__nombre {
+  flex: 1;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista__vacia {
+  color: var(--texto-2);
+  font-size: 12px;
+  font-style: italic;
+}
+
+.mini {
+  padding: 2px 4px;
+  font-size: 12px;
+  max-width: 96px;
+}
+
+/* --------------------------------------------------------------------------
+   Editor de relaciones
+   -------------------------------------------------------------------------- */
+
+.relaciones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.relacion {
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 6px 8px;
+}
+
+.relacion__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.relacion__extremos {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.relacion__extremos .mini {
+  max-width: 62px;
+}
+
+.relacion__clase {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La clase seleccionada se resalta: sin esto, en una relación reflexiva o entre
+   nombres parecidos no se sabe cuál de los dos extremos es el que se está
+   mirando, y la dirección de la flecha deja de significar nada. */
+.relacion__clase--actual {
+  color: var(--acento);
+  font-weight: 600;
+}
+
+.relacion__flecha {
+  color: var(--texto-2);
+}
+
+.relacion__lectura {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+.relacion__lectura strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* Igual que `.campo`, pero sin su margen de formulario suelto: aquí vive
+   dentro de la tarjeta compacta de una relación, entre la lectura en texto y
+   el mapeo JPA, no como un campo de formulario de ancho completo. */
+.campo--asociacion {
+  margin: 6px 0 0;
+}
+
+.campo--asociacion > span {
+  font-size: 11px;
+}
+
+.relacion__mapeo {
+  margin: 4px 0 0;
+}
+
+.relacion__mapeo code {
+  color: var(--exito);
+  font-size: 11px;
+}
+
+.marca {
+  padding: 2px 6px;
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.5;
+}
+
+.marca--activa {
+  opacity: 1;
+  background: var(--superficie-info);
+}
+
+.marca--borrar:hover:not(:disabled) {
+  color: var(--error);
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Asistente
+   -------------------------------------------------------------------------- */
+
+.asistente {
+  border-top: 1px solid var(--borde);
+  background: var(--fondo-2);
+  padding: 10px 14px;
+  flex-shrink: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.asistente__entrada {
+  display: flex;
+  gap: 6px;
+}
+
+.asistente__entrada input {
+  flex: 1;
+}
+
+/*
+  El rótulo del micrófono grabando usa `--sobre-acento` y no blanco fijo.
+  El blanco venía de cuando `--error` era `#ff5b7f`, y sobre aquel rosa daba
+  2.5:1: suspendía AA en el único control que aparece mientras se está grabando
+  y hay que poder pararlo. Con el par de tokens sale 5.7:1 en oscuro y 6.2:1 en
+  claro, porque `--sobre-acento` ya es lo contrario del fondo en cada tema.
+*/
+.boton-microfono--activo {
+  background: var(--error);
+  border-color: var(--error);
+  color: var(--sobre-acento);
+  animation: latido 1s ease-in-out infinite;
+}
+
+/*
+  El botón del micrófono no cambia de dibujo al grabar: añade la palabra
+  «Grabando» a la derecha del mismo icono. Un icono que se transforma obliga a
+  recordar cuál de las dos formas significa qué; la palabra no. Al aparecer, el
+  botón se ensancha, y ese ensanchamiento es en sí una señal periférica de que
+  algo está en marcha.
+*/
+.boton-microfono {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.boton-microfono__estado {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.asistente__escuchando {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: var(--superficie-error);
+  border: 1px solid var(--borde-error);
+  border-radius: var(--radio-ajustado);
+  color: var(--error);
+  font-size: 12px;
+}
+
+.asistente__onda {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 16px;
+}
+
+.asistente__onda-barra {
+  width: 3px;
+  height: 12px;
+  background: var(--error);
+  border-radius: 1px;
+  animation: onda-audio 0.8s ease-in-out infinite alternate;
+}
+
+.asistente__onda-barra:nth-child(2) {
+  animation-delay: 0.2s;
+  height: 16px;
+}
+
+.asistente__onda-barra:nth-child(3) {
+  animation-delay: 0.4s;
+  height: 8px;
+}
+
+.asistente__onda-barra:nth-child(4) {
+  animation-delay: 0.1s;
+  height: 14px;
+}
+
+@keyframes onda-audio {
+  0% {
+    transform: scaleY(0.4);
+  }
+  100% {
+    transform: scaleY(1.3);
+  }
+}
+
+.asistente__escuchando-texto {
+  font-weight: 500;
+}
+
+.asistente__mensaje {
+  color: var(--texto-2);
+  font-size: 13px;
+  margin: 8px 0 0;
+  /*
+    Algunos mensajes vienen en varias líneas a propósito —qué ha pasado, qué
+    hacer ahora, qué hacer para que no se repita—, y colapsarlas los convierte
+    en un párrafo que nadie termina de leer. `pre-line` respeta los saltos sin
+    conservar la sangría del código que los escribe.
+  */
+  white-space: pre-line;
+}
+
+.asistente__propuesta {
+  margin-top: 10px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 10px 12px;
+}
+
+.asistente__origen {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.asistente__origen-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: var(--radio-ajustado);
+  background: var(--fondo-2);
+  color: var(--acento);
+  border: 1px solid var(--borde);
+}
+
+.asistente__propuesta ol {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.asistente__acciones {
+  display: flex;
+  gap: 6px;
+}
+
+/*
+ * Una propuesta que borra cosas se ve distinta antes de leerla. El borde rojo no
+ * decora: es lo único que llega al usuario cuando ya ha dejado de leer y solo
+ * busca el botón, que es exactamente el momento en el que conviene frenarle.
+ */
+.asistente__propuesta--destructiva {
+  border-color: var(--borde-error);
+  background: var(--superficie-error);
+}
+
+.asistente__impacto {
+  border-top: 1px solid var(--borde-error);
+  margin: 0 0 10px;
+  padding-top: 8px;
+}
+
+.asistente__impacto p {
+  margin: 0 0 6px;
+}
+
+.asistente__impacto strong {
+  color: var(--error);
+}
+
+.asistente__impacto ul {
+  margin: 0 0 6px;
+  padding-left: 20px;
+}
+
+.asistente__impacto li {
+  color: var(--texto);
+  font-size: 13px;
+}
+
+.asistente__impacto-nota {
+  color: var(--texto-2);
+  font-size: 12px;
+}
+
+/*
+ * El botón de peligro nace pensado para un diálogo, donde ocupa el ancho entero.
+ * Aquí convive con «No, cancelar» en una fila, así que se le devuelve su tamaño
+ * natural y se rellena: en este punto ya es la acción confirmada, no la propuesta.
+ */
+.asistente__acciones .boton--peligro {
+  background: var(--error);
+  border-color: var(--error);
+  color: var(--sobre-acento);
+  font-weight: 600;
+  margin-top: 0;
+  width: auto;
+}
+
+/* --------------------------------------------------------------------------
+   Avisos
+   -------------------------------------------------------------------------- */
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--superficie-info);
+  border-bottom: 1px solid var(--borde);
+  color: var(--texto);
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.aviso__texto {
+  /* Se queda con el hueco que sobre para que los dos botones no bailen de sitio
+     según lo largo que sea el mensaje. */
+  flex: 1;
+  min-width: 0;
+}
+
+/* La acción del aviso —«Deshacer» tras una importación— no es un botón más de la
+   barra: aparece un momento y hay que encontrarlo sin buscarlo. Se le da el
+   color de acento sin el peso del botón primario, que compite con «Generar
+   Spring Boot». */
+.aviso__accion {
+  flex-shrink: 0;
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+.aviso__cerrar {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  color: var(--texto-2);
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  /* 32 px de lado: por debajo de eso, en una pantalla táctil, se falla el toque
+     y se acaba pulsando lo que hay detrás. */
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+
+.aviso__cerrar:hover {
+  color: var(--texto);
+}
+
+.aviso--lectura {
+  background: var(--superficie-aviso);
+  color: var(--aviso);
+}
+
+/* Dentro de la tarjeta de acceso, no como banda a lo ancho de la ventana. */
+.aviso--sesion {
+  background: var(--superficie-aviso);
+  border: 1px solid var(--borde-aviso);
+  border-radius: var(--radio-ajustado);
+  color: var(--aviso);
+  cursor: default;
+  line-height: 1.45;
+  margin: 0;
+  padding: 10px 12px;
+}
+
+/* --------------------------------------------------------------------------
+   Acceso y lista de proyectos
+   -------------------------------------------------------------------------- */
+
+.acceso {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 20px;
+}
+
+.acceso__tarjeta {
+  width: min(400px, 100%);
+  background: var(--fondo-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 28px;
+}
+
+.acceso__tarjeta h1 {
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+
+.acceso__lema {
+  color: var(--texto-2);
+  margin: 0 0 22px;
+  font-size: 13px;
+}
+
+.acceso__explicacion {
+  color: var(--texto-2);
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0 0 16px;
+}
+
+/*
+  El botón mide lo mismo que los campos que tiene encima.
+
+  Medido en el navegador: los campos daban 32 px de alto y el botón 38. Seis
+  píxeles de más no se ven de uno en uno, pero hacen que la acción principal
+  parezca el botón de una página de registro en vez de la última fila del
+  formulario. Una herramienta alinea el control con la columna a la que
+  pertenece.
+*/
+.acceso__tarjeta .boton--primario {
+  width: 100%;
+  padding: 6px 8px;
+}
+
+.acceso__tarjeta .boton--enlace {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   Código de recuperación
+   -------------------------------------------------------------------------- */
+
+.aviso--fuerte {
+  background: var(--superficie-aviso);
+  border: 1px solid var(--borde-aviso);
+  border-radius: var(--radio-ajustado);
+  color: var(--aviso);
+  line-height: 1.45;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+}
+
+.codigo-recuperacion__valor {
+  /* El código se copia mirándolo, así que va grande, monoespaciado y con las
+     letras separadas: es la diferencia entre distinguir una M de una N a la
+     primera o tener que volver dos veces. */
+  display: block;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 14px 10px;
+  margin-bottom: 12px;
+  font-family: var(--mono);
+  font-size: 17px;
+  letter-spacing: 1.5px;
+  text-align: center;
+  /* Se permite partir en dos líneas: en un teléfono estrecho, veintitrés
+     caracteres a este tamaño no caben, y desbordar los escondería. */
+  overflow-wrap: anywhere;
+  /* Un toque largo selecciona el código entero donde no hay portapapeles. */
+  user-select: all;
+}
+
+.codigo-recuperacion .boton {
+  width: 100%;
+}
+
+.codigo-recuperacion__consejo {
+  color: var(--texto-2);
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 12px 0;
+}
+
+.codigo-recuperacion__casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 14px;
+  cursor: pointer;
+}
+
+.codigo-recuperacion__casilla input {
+  /* Sin esto la casilla se estira hasta el ancho de la fila, porque el `input`
+     de `.campo` lleva un ancho completo heredado del formulario. */
+  width: auto;
+  flex: none;
+  margin-top: 2px;
+}
+
+.campo__codigo {
+  font-family: var(--mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.proyectos {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.proyectos__cuerpo {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  max-width: 1000px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.rejilla {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.tarjeta {
+  background: var(--fondo-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+
+.tarjeta--formulario {
+  padding: 16px;
+  margin-top: 14px;
+  max-width: 420px;
+}
+
+.tarjeta__principal {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 14px;
+}
+
+.tarjeta__principal h2 {
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+
+.tarjeta__principal p {
+  color: var(--texto-2);
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+.tarjeta__acciones {
+  display: flex;
+  gap: 4px;
+  padding: 0 10px 10px;
+}
+
+/* La cápsula de 20 px se convierte en un distintivo rectangular. Un rol —dueño,
+   editor, lector— es un dato del proyecto, no una etiqueta de una red social, y
+   con el borde recto se alinea con la columna de nombres que tiene al lado. */
+.etiqueta {
+  display: inline-block;
+  font-size: 11px;
+  border-radius: var(--radio-ajustado);
+  padding: 2px 9px;
+  background: var(--fondo-3);
+  color: var(--texto-2);
+}
+
+.etiqueta--owner {
+  background: var(--superficie-info);
+  color: var(--acento);
+}
+.etiqueta--editor {
+  background: var(--superficie-exito);
+  color: var(--exito);
+}
+.etiqueta--viewer {
+  background: var(--superficie-aviso);
+  color: var(--aviso);
+}
+
+/* --------------------------------------------------------------------------
+   Tablero de la pantalla de entrada
+   --------------------------------------------------------------------------
+
+   Sin cajas dentro de cajas. Las tarjetas de la rejilla que hay debajo ya tienen
+   borde, y repetirlo aquí para cada cifra produce el tablero de recuadros que se
+   ve en cualquier plantilla de administración. Las cifras se separan con espacio
+   y una línea, y las dos secciones con una regla horizontal. La única superficie
+   con borde es la sección entera.
+   -------------------------------------------------------------------------- */
+
+.tablero {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--fondo-2);
+  padding: 14px 16px;
+  margin-top: 18px;
+}
+
+.tablero__cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+  margin: 0;
+}
+
+.tablero__cifra dt {
+  color: var(--texto-2);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+/* El número grande y el rótulo pequeño, no al revés: lo que se busca de un
+   vistazo es la cifra, y el rótulo solo hace falta la primera vez. */
+.tablero__cifra dd {
+  margin: 0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero__nota {
+  color: var(--texto-2);
+  font-size: 11px;
+  margin: 8px 0 0;
+  max-width: 62ch;
+}
+
+.tablero__secciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borde);
+}
+
+.tablero__seccion {
+  min-width: 0;
+}
+
+.tablero__titulo {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--texto-2);
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.tablero__rotos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tablero__roto {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  text-align: left;
+  padding: 3px 4px;
+  min-height: var(--fila-alto);
+}
+
+.tablero__roto:hover {
+  background: var(--realce);
+}
+
+.tablero__roto-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero__roto-cuenta {
+  color: var(--error);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+/*
+  La barra se reparte con `flex-grow` sobre los recuentos crudos.
+
+  Calcular la anchura con el porcentaje redondeado metería el error de redondeo
+  en el dibujo: tres tercios darían 99 % y quedaría una rendija. Así el dibujo es
+  exacto y solo los rótulos redondean, que es donde el redondeo no engaña.
+*/
+.tablero__barra {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radio-ajustado);
+  background: var(--fondo-3);
+}
+
+.tablero__via {
+  min-width: 2px;
+}
+
+/*
+  Cuatro colores de categoría, tomados de los tokens que ya existen en vez de
+  inventar una rampa nueva que habría que justificar y mantener en dos temas. El
+  color no lleva información por sí solo: cada tramo tiene debajo su rótulo con
+  nombre y número, y la barra va con `aria-hidden`. Es refuerzo, no el dato.
+
+  `--error` queda fuera a propósito: en esta hoja significa «algo va mal», y una
+  vía de entrada no es un fallo.
+*/
+.tablero__via--manual {
+  background: var(--acento);
+}
+.tablero__via--asistente {
+  background: var(--exito);
+}
+.tablero__via--foto {
+  background: var(--aviso);
+}
+.tablero__via--xmi {
+  background: var(--texto-2);
+}
+
+.tablero__leyenda {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tablero__leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.tablero__marca {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radio-ajustado);
+  flex: none;
+}
+
+.tablero__leyenda-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero__leyenda-cuenta {
+  margin-left: auto;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+/* La línea de datos de cada tarjeta: cuándo se tocó, tamaño y salud. */
+.tarjeta__cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 0 0 10px;
+}
+
+.tarjeta__problemas {
+  color: var(--error);
+}
+
+/* --------------------------------------------------------------------------
+   Modal
+   -------------------------------------------------------------------------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 30;
+}
+
+.modal__caja {
+  width: min(440px, 100%);
+  background: var(--fondo-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 20px;
+}
+
+.modal__caja h2 {
+  font-size: 16px;
+  margin: 0 0 14px;
+}
+
+.modal__nota {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 14px 0;
+}
+
+.cargando {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--texto-2);
+}
+
+/* --------------------------------------------------------------------------
+   Menú de cuenta
+   -------------------------------------------------------------------------- */
+
+/*
+ * El desplegable de la sesión abierta. Reutiliza `.menu__desplegable`,
+ * `.menu__orden` y `.menu__separador` de la barra de menús en vez de tener su
+ * propia lista de estilos: es el mismo objeto —un panel que cuelga con órdenes
+ * dentro— y dos implementaciones del mismo objeto acaban divergiendo en el
+ * parche que solo toca una.
+ */
+.cuenta {
+  position: relative;
+}
+
+.cuenta__disparador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radio-ajustado);
+  padding: 3px 8px 3px 3px;
+  color: var(--texto);
+  max-width: 240px;
+}
+
+.cuenta__disparador:hover:not(:disabled) {
+  background: var(--realce);
+  border-color: var(--borde);
+}
+
+/*
+ * Las iniciales van sobre el acento y en `--sobre-acento`, que es el par que
+ * la tabla de contraste ya verifica. Un círculo con un color inventado aquí
+ * sería el primero de la hoja que nadie ha comprobado.
+ */
+.cuenta__iniciales {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cuenta__nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El panel cuelga alineado a la derecha: el disparador está pegado al borde de
+   la ventana y uno alineado a la izquierda se saldría de la pantalla. */
+.cuenta__panel {
+  right: 0;
+  min-width: 240px;
+}
+
+.cuenta__ficha {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.cuenta__ficha-nombre {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cuenta__ficha-correo {
+  margin: 2px 0 0;
+  color: var(--texto-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cuenta__roles {
+  list-style: none;
+  margin: 0;
+  padding: 6px 10px;
+}
+
+.cuenta__roles li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--texto-2);
+}
+
+.cuenta__roles-cuenta {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Salir es la única orden destructiva del panel y va marcada. No en un rojo
+ * inventado: en `--error`, que es el que el resto de la interfaz ya usa para
+ * «esto no se deshace» y el que la tabla de contraste comprueba.
+ */
+.cuenta__salir {
+  color: var(--error);
+}
+
+.cuenta__salir:hover:not(:disabled),
+.cuenta__salir:focus-visible {
+  background: var(--superficie-error);
+}
+
+/* --------------------------------------------------------------------------
+   Informe de estado
+   -------------------------------------------------------------------------- */
+
+/*
+ * El único cuadro de esta hoja pensado para salir por una impresora.
+ *
+ * Eso cambia dos cosas respecto al resto de modales. La primera es la anchura:
+ * lleva una tabla de cinco columnas y a 440 px los nombres de proyecto se
+ * parten. La segunda está abajo, en `@media print`, y es la que de verdad
+ * importa: en papel no hay tema oscuro, no hay botón de cerrar y no hay
+ * ventana; hay una hoja blanca. Sin ese bloque, imprimir esto gasta un
+ * cartucho en pintar el fondo #020617 de un modal recortado por el borde de la
+ * página.
+ */
+.informe {
+  width: min(860px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.informe__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.informe__cabecera h2 {
+  margin: 0;
+}
+
+.informe__emitido {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+
+.informe__acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/*
+ * El aviso de alcance va arriba y con fondo, no en letra pequeña al pie. Es la
+ * frase que decide si las cifras de debajo se pueden citar o no.
+ */
+.informe__alcance {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--superficie-aviso);
+  border: 1px solid var(--borde-aviso);
+  border-radius: var(--radio-ajustado);
+  padding: 8px 10px;
+  font-size: 12px;
+  margin: 0 0 16px;
+}
+
+.informe__cifras {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.informe__cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 10px 12px;
+}
+
+.informe__cifra-valor {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.informe__cifra-rotulo {
+  color: var(--texto-2);
+  font-size: 11px;
+}
+
+.informe__cifra-nota {
+  color: var(--error);
+  font-size: 11px;
+}
+
+.informe__seccion {
+  margin-bottom: 20px;
+}
+
+.informe__titulo {
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+.informe__vacio,
+.informe__nota {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+
+.informe__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.informe__tabla th,
+.informe__tabla td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.informe__tabla thead th {
+  color: var(--texto-2);
+  font-weight: 500;
+}
+
+/* Las tres columnas de recuentos se alinean a la derecha y con cifras de ancho
+   fijo: una columna de números centrada obliga a leer dígito a dígito. */
+.informe__tabla td:nth-child(2),
+.informe__tabla td:nth-child(3),
+.informe__tabla td:nth-child(4),
+.informe__tabla thead th:nth-child(2),
+.informe__tabla thead th:nth-child(3),
+.informe__tabla thead th:nth-child(4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * El estado lleva fondo además de color de texto. Impreso en blanco y negro,
+ * o leído por alguien que no distingue rojo de verde, el color solo no dice
+ * nada; el rótulo escrito es el que lleva la información, y esto lo acompaña.
+ */
+.informe__estado {
+  display: inline-block;
+  border-radius: var(--radio-ajustado);
+  padding: 2px 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.informe__estado--neutro {
+  background: var(--realce);
+  color: var(--texto-2);
+}
+
+.informe__estado--error {
+  background: var(--superficie-error);
+  color: var(--error);
+}
+
+.informe__estado--aviso {
+  background: var(--superficie-aviso);
+  color: var(--aviso);
+}
+
+.informe__estado--exito {
+  background: var(--superficie-exito);
+  color: var(--exito);
+}
+
+.informe__pie {
+  border-top: 1px solid var(--borde);
+  padding-top: 12px;
+  color: var(--texto-2);
+  font-size: 11px;
+}
+
+/*
+ * Lo que sale por la impresora.
+ *
+ * `color-adjust` no se fuerza a propósito: si el navegador decide no imprimir
+ * los fondos, lo que queda sigue siendo legible porque ningún dato de este
+ * informe vive solo en un color. Los estados llevan su rótulo escrito y la
+ * barra de procedencia lleva su leyenda con nombre y número debajo.
+ */
+@media print {
+  .modal {
+    position: static;
+    display: block;
+    background: none;
+    padding: 0;
+  }
+
+  .informe {
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  /* Ni el botón de imprimir ni el de cerrar significan nada en papel. */
+  .informe__acciones {
+    display: none;
+  }
+
+  /* Una fila de la tabla partida entre dos hojas es un proyecto que hay que
+     reconstruir mirando las dos páginas a la vez. */
+  .informe__tabla tr,
+  .informe__cifra {
+    break-inside: avoid;
+  }
+
+  .informe__seccion {
+    break-inside: avoid-page;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Previsualización del proyecto generado
+   -------------------------------------------------------------------------- */
+
+/*
+ * El backend generado, antes de descargarlo.
+ *
+ * Es ancho por el mismo motivo que el cuadro de importar desde una foto: lo que
+ * se hace aquí es comparar dos cosas a la vez —el árbol de ficheros y el
+ * contenido del que está abierto—, y una disposición que obligue a bajar de uno
+ * a otro convierte la comparación en un acto de memoria.
+ *
+ * No lleva `box-shadow` propia: la hereda de `.modal__caja`, que es quien está
+ * en otra capa. Escribirla aquí otra vez sería un sexto selector con sombra sin
+ * que haya una sexta superficie flotando.
+ */
+.generado {
+  width: min(1180px, 100%);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.generado__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.generado__cabecera h2 {
+  margin: 0;
+}
+
+.generado__resumen {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.generado__acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Igual que `.campo`, pero sin su margen de formulario suelto: aquí vive en
+   la fila de acciones de la cabecera, junto a los botones de descarga. */
+.campo--motor-bd {
+  margin: 0;
+}
+
+.campo--motor-bd > span {
+  font-size: 11px;
+}
+
+.generado__avisos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--superficie-aviso);
+  border: 1px solid var(--borde-aviso);
+  border-radius: var(--radio-ajustado);
+  padding: 8px 12px;
+  color: var(--texto);
+  font-size: 12px;
+  margin: 0;
+}
+
+/*
+ * El reparto por capas. Es una rejilla que se ajusta sola en vez de un número
+ * fijo de columnas: las capas vacías no se pintan, así que la cuenta cambia con
+ * el proyecto —uno sin entidades no tiene repositorio— y una rejilla de siete
+ * huecos dejaría cuatro en blanco.
+ */
+.generado__capas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.generado__capas li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 8px 10px;
+}
+
+.generado__capa-nombre {
+  color: var(--texto-2);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.generado__capa-cuenta {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.generado__prefijo {
+  color: var(--texto-2);
+  font-size: 11px;
+  margin: 0;
+}
+
+.generado__prefijo code {
+  font-family: var(--mono);
+  color: var(--texto);
+}
+
+/*
+ * Árbol a la izquierda, código a la derecha. El árbol tiene ancho fijo y el
+ * código se queda con el resto: al revés, un nombre de clase largo
+ * —`ClienteServiceImpl.java`— ensancharía la lista y estrecharía justo lo que
+ * se ha venido a leer.
+ */
+.generado__cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 14px;
+}
+
+.generado__arbol {
+  overflow-y: auto;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  background: var(--fondo);
+  padding: 8px;
+}
+
+.generado__carpeta + .generado__carpeta {
+  margin-top: 10px;
+}
+
+.generado__carpeta-nombre {
+  color: var(--texto-2);
+  font-family: var(--mono);
+  font-size: 11px;
+  margin: 0 0 4px;
+  padding: 0 6px;
+  word-break: break-all;
+}
+
+.generado__fichero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radio-ajustado);
+  padding: 4px 6px;
+  color: var(--texto);
+  text-align: left;
+  font-size: 12px;
+}
+
+.generado__fichero:hover:not(:disabled) {
+  background: var(--realce);
+}
+
+.generado__fichero--activo {
+  background: var(--realce);
+  border-color: var(--borde-fuerte);
+}
+
+.generado__fichero-nombre {
+  font-family: var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.generado__fichero-tamano {
+  color: var(--texto-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.generado__codigo {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  background: var(--fondo);
+  overflow: hidden;
+}
+
+.generado__codigo-ruta {
+  border-bottom: 1px solid var(--borde);
+  background: var(--fondo-2);
+  padding: 6px 12px;
+  margin: 0;
+  color: var(--texto-2);
+  font-family: var(--mono);
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.generado__codigo pre {
+  flex: 1;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+  /* El código generado se lee tal cual se va a escribir en el ZIP: sin
+     reajustar las líneas largas, porque una línea partida por el visor y una
+     partida por el generador se distinguirían mal. */
+  white-space: pre;
+  tab-size: 4;
+}
+
+.generado__linea {
+  display: flex;
+  padding: 0 12px 0 0;
+}
+
+.generado__linea:hover {
+  background: var(--fondo-2);
+}
+
+.generado__linea-num {
+  width: 44px;
+  padding-right: 14px;
+  text-align: right;
+  color: var(--texto-2);
+  opacity: 0.5;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.generado__linea-texto {
+  flex: 1;
+  color: var(--texto);
+}
+
+.generado__nota {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 0;
+}
+
+/*
+ * En pantalla estrecha el árbol pasa a estar encima y con altura acotada. Dos
+ * columnas de 280 px y pico en un móvil dejan el código en una tira de cuarenta
+ * caracteres, que es donde una firma de método deja de leerse.
+ */
+@media (max-width: 900px) {
+  .generado__cuerpo {
+    grid-template-columns: 1fr;
+  }
+
+  .generado__arbol {
+    max-height: 30vh;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Catálogo de módulos
+   -------------------------------------------------------------------------- */
+
+/*
+ * Dos columnas: el formulario fijo a la izquierda y el catálogo desplazándose a
+ * la derecha. El formulario no se va de la vista al bajar por veinte clases,
+ * que es la diferencia entre reorganizar el dominio de una sentada y subir a
+ * buscar el campo cada vez.
+ */
+.modulos {
+  width: min(1080px, 100%);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modulos__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.modulos__cabecera h2 {
+  margin: 0;
+}
+
+.modulos__resumen {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+
+.modulos__cuerpo {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 16px;
+  min-height: 0;
+}
+
+.modulos__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-content: start;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 14px;
+  align-self: start;
+}
+
+.modulos__formulario h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* El paquete completo mientras se escribe: `com.tienda.ventas` antes de crear nada. */
+.modulos__vista-paquete {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+
+.modulos__error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--error);
+}
+
+.modulos__acciones {
+  display: flex;
+  gap: 8px;
+}
+
+.modulos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.modulos__tarjeta {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 12px 14px;
+  background: var(--fondo-2);
+}
+
+/*
+ * La fila de las clases sin módulo va con el fondo del lienzo y no con el de
+ * una tarjeta: no es un módulo, es el resto. Confundirla con uno haría creer
+ * que hay un módulo llamado «Sin módulo».
+ */
+.modulos__tarjeta--sueltas {
+  background: var(--fondo-3);
+  border-style: dashed;
+}
+
+.modulos__tarjeta-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.modulos__tarjeta-cabecera h3 {
+  margin: 0;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.modulos__paquete {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+
+.modulos__descripcion {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--texto-2);
+}
+
+.modulos__tarjeta-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.modulos__cuenta {
+  font-size: 11px;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.modulos__clases {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modulos__clases li {
+  display: grid;
+  grid-template-columns: 140px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+}
+
+.modulos__clase-nombre {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La ruta del fichero que se va a escribir; cambia al mover la clase de módulo. */
+.modulos__ruta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--texto-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modulos__selector {
+  font-size: 12px;
+}
+
+.modulos__nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-2);
+}
+
+.modo-ia {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 12px;
+}
+
+.modo-ia__resumen {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* La insignia es la única pista, dentro del propio panel, de que esta
+   conversación la lleva la IA y no otro integrante del equipo: el panel
+   acoplado ya dice «Modo IA» en su cabecera, pero esa cabecera se pierde de
+   vista al desplazar la transcripción hacia abajo. */
+.modo-ia__insignia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: var(--radio-ajustado);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* Quién escribió este turno, no solo que alguien lo escribió: el hilo es
+   compartido por todo el proyecto (ver `conversaciones.ts`), así que sin esto
+   los mensajes de dos integrantes serían indistinguibles entre sí. */
+.modo-ia__autor {
+  margin: 0;
+  font-size: 11px;
+  color: var(--texto-2);
+}
+
+.modo-ia__transcripcion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  padding-right: 2px;
+}
+
+.modo-ia__vacio {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 13px;
+}
+
+.modo-ia__turno {
+  display: flex;
+  flex-direction: column;
+  max-width: 85%;
+}
+
+/* El turno del usuario se alinea a la derecha, como en cualquier chat: la
+   columna por la que entró el mensaje es la pista visual más rápida de
+   quién dijo qué, antes incluso de leer el texto. */
+.modo-ia__turno--user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.modo-ia__turno--assistant {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.modo-ia__burbuja {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radio-ajustado);
+  font-size: 13px;
+  white-space: pre-line;
+}
+
+.modo-ia__turno--user .modo-ia__burbuja {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.modo-ia__turno--assistant .modo-ia__burbuja {
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+}
+
+.modo-ia__turno--assistant .asistente__propuesta {
+  width: 100%;
+}
+
+/* La IA habla sin que nadie le pregunte (`ai/vigilancia.ts`): el mismo tono
+   de aviso que usa `revision__hallazgo--aviso` para la revisión bajo demanda,
+   porque es la misma clase de comentario —"esto merece atención"— solo que
+   esta vez llegó solo. */
+.modo-ia__turno--observacion .modo-ia__burbuja {
+  background: var(--superficie-aviso);
+  border: 1px solid var(--borde-aviso);
+}
+
+.modo-ia__autor--observacion {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--aviso);
+  font-weight: 600;
+}
+
+.modo-ia__autor--observacion svg {
+  width: 12px;
+  height: 12px;
+}
+
+.modo-ia__entrada {
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .modulos__cuerpo {
+    grid-template-columns: 1fr;
+  }
+
+  .modulos__clases li {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Revisión del diagrama
+   -------------------------------------------------------------------------- */
+
+/*
+ * Una lista larga de prosa, no una rejilla de etiquetas.
+ *
+ * Cada hallazgo ocupa tres o cuatro líneas porque explica su motivo, y esa es la
+ * decisión de diseño de toda la pantalla: una tabla apretada de códigos cabría
+ * en un tercio del alto y no serviría para arreglar nada. El ancho se queda en
+ * 760 px por lo mismo —el límite de línea legible—, en vez de los 1080 del
+ * catálogo de módulos, que sí es una rejilla.
+ */
+.revision {
+  width: min(760px, 100%);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.revision__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.revision__cabecera h2 {
+  margin: 0;
+}
+
+.revision__resumen {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.revision__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.revision__hallazgo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  /*
+   * La franja de color va a la izquierda y no en el fondo entero: con nueve
+   * hallazgos seguidos, nueve rectángulos teñidos convierten la lista en un
+   * semáforo ilegible. La franja se recorre con la vista de arriba abajo y
+   * agrupa por gravedad sin tapar el texto.
+   */
+  border-left: 3px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+}
+
+.revision__hallazgo--error {
+  border-left-color: var(--error);
+}
+
+.revision__hallazgo--aviso {
+  border-left-color: var(--aviso);
+}
+
+.revision__hallazgo--sugerencia {
+  border-left-color: var(--acento);
+}
+
+.revision__gravedad {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-2);
+  padding-top: 1px;
+  flex-shrink: 0;
+}
+
+.revision__hallazgo--error .revision__gravedad {
+  color: var(--error);
+}
+
+.revision__hallazgo--aviso .revision__gravedad {
+  color: var(--aviso);
+}
+
+.revision__cuerpo {
+  min-width: 0;
+}
+
+.revision__titulo {
+  margin: 0;
+  font-size: 13px;
+  /*
+   * Los nombres del diagrama van dentro del título entre comillas angulares, y
+   * pueden ser largos: `LibraryManagementSystem` no cabe en 760 px junto al
+   * resto de la frase si no se le deja partir.
+   */
+  overflow-wrap: anywhere;
+}
+
+.revision__detalle {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--texto-2);
+  line-height: 1.5;
+}
+
+.revision__codigo {
+  display: inline-block;
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--texto-2);
+  opacity: 0.7;
+}
+
+.revision__ir {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.revision__limpio {
+  padding: 18px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+}
+
+.revision__limpio p:first-child {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--exito);
+  font-size: 13px;
+}
+
+.revision__nota {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--texto-2);
+  line-height: 1.5;
+}
+
+.revision__nota--pie {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--borde);
+}
+
+@media (max-width: 700px) {
+  /*
+   * En el móvil el rótulo de gravedad y el botón bajan a su propia línea: con
+   * tres columnas, el texto del hallazgo se quedaba en una tira de cuarenta
+   * caracteres y cada detalle ocupaba doce líneas.
+   */
+  .revision__hallazgo {
+    grid-template-columns: 1fr;
+  }
+
+  .revision__ir {
+    justify-self: start;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Arreglar lo que impide generar
+   -------------------------------------------------------------------------- */
+
+/*
+ * Vive dentro de la caja de «Proyecto generado», ocupando el sitio de la vista
+ * previa mientras el diagrama no se pueda generar. Por eso no repite cabecera
+ * ni botón de cerrar: los pone la ventana que lo contiene.
+ *
+ * Se parece a `.revision` a propósito —misma retícula, mismo tamaño de letra,
+ * mismo `código` al pie de cada fila— porque son la misma clase de pantalla:
+ * una lista de cosas que están mal, cada una con su porqué. Dos maneras
+ * distintas de pintar lo mismo obligarían a aprender la interfaz dos veces. Lo
+ * que no comparte es la clase, y es deliberado: aquella lista se lee y esta se
+ * ejecuta, así que esta tiene numeración y aquella no.
+ */
+.arreglo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/*
+ * El recuento y el botón en la misma línea. Es la única decisión de la
+ * pantalla, así que va arriba del todo y no al final de una lista con scroll:
+ * enterrar el botón debajo de once filas obliga a recorrerlas para descubrir
+ * que existe.
+ */
+.arreglo__resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--error);
+  border-radius: var(--radio-ajustado);
+}
+
+.arreglo__frase {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.arreglo__frase svg {
+  color: var(--error);
+  flex-shrink: 0;
+}
+
+.arreglo__titulo-seccion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-2);
+}
+
+.arreglo__cuenta {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  padding: 1px 6px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+}
+
+.arreglo__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.arreglo__fila {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 14px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+}
+
+/*
+ * El número no es adorno: la lista es un plan que se aplica de una vez y en
+ * orden, y encadena —el arreglo 7 existe porque el 3 desmarcó una clave—. Sin
+ * la numeración, dos filas que hablan de la misma clase parecen contradecirse.
+ *
+ * Va con `aria-hidden` en el componente: para quien escucha, la posición ya la
+ * dice la propia lista, y oír «uno» delante de cada punto sobra.
+ */
+.arreglo__marca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sobre-acento);
+  background: var(--acento);
+  border-radius: 50%;
+}
+
+/*
+ * Los de abajo no se numeran ni se pintan del color del acento: no forman
+ * parte del plan, y darles el mismo aspecto que a los que sí se van a aplicar
+ * haría creer que el botón también se ocupa de ellos.
+ */
+.arreglo__marca--manual {
+  background: none;
+  color: var(--aviso);
+}
+
+.arreglo__lista--manual .arreglo__fila {
+  border-left: 3px solid var(--aviso);
+}
+
+.arreglo__cuerpo {
+  min-width: 0;
+}
+
+.arreglo__que {
+  margin: 0;
+  font-size: 13px;
+  /* Los nombres del diagrama van dentro entre comillas angulares y pueden ser
+     más largos que el ancho disponible. */
+  overflow-wrap: anywhere;
+}
+
+.arreglo__porque {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--texto-2);
+  line-height: 1.5;
+}
+
+.arreglo__codigo {
+  display: inline-block;
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--texto-2);
+  opacity: 0.7;
+}
+
+.arreglo__nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-2);
+  line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  /*
+   * El botón baja debajo del recuento y ocupa el ancho: en un teléfono, un
+   * botón de la mitad del ancho a la derecha de una frase de tres líneas queda
+   * a la altura del párrafo y no se lee como su conclusión.
+   */
+  .arreglo__resumen {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Diagrama de comunicación
+   -------------------------------------------------------------------------- */
+
+/*
+ * El dibujo arriba y la tabla debajo, en la misma vista y sin pestañas.
+ *
+ * Son las dos mitades de lo mismo: el dibujo dice quién habla con quién, la
+ * tabla dice qué le dice y en qué línea del Java generado está. Separarlas en
+ * dos pestañas obligaría a memorizar el número de un mensaje para ir a buscarlo
+ * a la otra, que es justo el trabajo que la tabla venía a evitar.
+ */
+.comunicacion {
+  width: min(1180px, 100%);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.comunicacion__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.comunicacion__cabecera h2 {
+  margin: 0;
+}
+
+.comunicacion__resumen {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 4px 0 0;
+  max-width: 78ch;
+}
+
+.comunicacion__mandos {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.comunicacion__campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--texto-2);
+}
+
+.comunicacion__operaciones {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+/* Empujada al extremo: es el resultado de las dos elecciones de la izquierda. */
+.comunicacion__ruta {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--texto-2);
+}
+
+.comunicacion__lienzo {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  background: var(--fondo-2);
+  padding: 8px;
+  overflow-x: auto;
+}
+
+/*
+ * Ancho mínimo en vez de escalar al hueco: por debajo de esto el número de un
+ * mensaje deja de leerse, y un diagrama con los rótulos ilegibles no informa de
+ * nada. Que aparezca una barra horizontal es preferible.
+ */
+.comunicacion__lienzo svg {
+  display: block;
+  width: 100%;
+  min-width: 720px;
+  height: auto;
+}
+
+.comunicacion__enlace {
+  stroke: var(--borde-fuerte);
+  stroke-width: 1;
+}
+
+.comunicacion__caja rect {
+  fill: var(--fondo-3);
+  stroke: var(--borde-fuerte);
+  stroke-width: 1;
+}
+
+.comunicacion__caja text {
+  fill: var(--texto);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.comunicacion__caja .comunicacion__capa {
+  fill: var(--texto-2);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+/* El único participante que no es código generado se distingue por el trazo. */
+.comunicacion__caja--cliente rect {
+  fill: var(--fondo);
+  stroke-dasharray: 4 3;
+}
+
+.comunicacion__caja--controller rect {
+  stroke: var(--acento);
+}
+
+.comunicacion__flecha path {
+  fill: none;
+  stroke: var(--acento);
+  stroke-width: 1.5;
+}
+
+.comunicacion__punta {
+  fill: var(--acento);
+}
+
+.comunicacion__flecha text {
+  fill: var(--acento);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+/*
+ * El retorno, discontinuo y apagado. Es la convención de UML y además dice lo
+ * que hay que decir: la conversación se lee siguiendo las llamadas, y las
+ * respuestas están para completar, no para guiar.
+ */
+.comunicacion__flecha--retorno path {
+  stroke: var(--texto-2);
+  stroke-dasharray: 4 3;
+}
+
+.comunicacion__punta--retorno {
+  fill: var(--texto-2);
+}
+
+.comunicacion__flecha--retorno text {
+  fill: var(--texto-2);
+}
+
+.comunicacion__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  display: block;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.comunicacion__tabla caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 6px;
+}
+
+.comunicacion__tabla th,
+.comunicacion__tabla td {
+  text-align: left;
+  padding: 4px 10px 4px 0;
+  border-bottom: 1px solid var(--borde);
+  vertical-align: top;
+}
+
+.comunicacion__tabla th {
+  color: var(--texto-2);
+  font-weight: 500;
+}
+
+.comunicacion__tabla td:first-child {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.comunicacion__tabla code {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--texto-2);
+}
+
+.comunicacion__fila--retorno td {
+  color: var(--texto-2);
+}
+
+.comunicacion__sin-codigo {
+  color: var(--texto-2);
+  font-style: italic;
+}
+
+.comunicacion__nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-2);
+}
+
+/* --------------------------------------------------------------------------
+   Diagrama de comunicación importado
+
+   Comparte casi todo con el de arriba —el mismo modal, el mismo lienzo, la
+   misma tabla— y aquí solo está lo que aquel no necesita, porque su diagrama
+   es siempre el mismo: objetos que pueden ser actores o múltiples, enlaces que
+   pueden no venir en el fichero y cajas de ancho variable.
+   -------------------------------------------------------------------------- */
+
+.comunicacion__fuente {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-2);
+}
+
+/*
+ * Punteado para el enlace que no venía como `uml:Connector` y se ha deducido de
+ * que circula un mensaje. La distinción importa: un enlace declarado es un dato
+ * del fichero y uno deducido es una conclusión de este programa, y quien revise
+ * el modelo contra el original tiene que poder saber cuál es cuál.
+ */
+.comunicacion__enlace--deducido {
+  stroke-dasharray: 5 4;
+  opacity: 0.75;
+}
+
+.comunicacion__enlace-nombre {
+  fill: var(--texto-2);
+  font-size: 10px;
+}
+
+/* Un actor no es una caja del sistema; se marca con el trazo, como el cliente
+   del otro visor. */
+.comunicacion__caja--actor rect {
+  fill: var(--fondo);
+  stroke-dasharray: 4 3;
+}
+
+/* La caja de detrás de un objeto múltiple: sin relleno propio para que se vea
+   que es la misma cosa repetida y no otro objeto. */
+.comunicacion__caja-sombra {
+  fill: var(--fondo-2);
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+/*
+ * El rótulo de una flecha importada es el mensaje entero —`*[por cada línea]
+ * 1.2: añadirLinea(linea)`—, no un número de dos caracteres. A 11 px y en
+ * regular cabe sin taparse con la caja de al lado; a los 12 px en negrita del
+ * otro visor, no.
+ */
+.comunicacion--importada .comunicacion__flecha text {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   Importar una tabla desde una foto
+   -------------------------------------------------------------------------- */
+
+/*
+ * Este cuadro es mucho más ancho que el resto de modales, y a propósito: la
+ * revisión consiste en tener la foto y la tabla leída delante a la vez. Si para
+ * comparar hubiera que hacer scroll de una a otra, nadie compararía.
+ */
+.importar {
+  width: min(1180px, 100%);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.importar__cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.importar__cabecera h2 {
+  margin: 0 0 14px;
+}
+
+.importar__error {
+  background: var(--superficie-error);
+  border: 1px solid var(--borde-error);
+  border-radius: var(--radio-ajustado);
+  color: var(--error);
+  margin: 0 0 12px;
+  padding: 8px 10px;
+}
+
+.importar__inicio p {
+  margin: 0 0 12px;
+}
+
+.importar__nota {
+  color: var(--texto-2);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+
+.importar__cargando {
+  color: var(--texto-2);
+  padding: 30px 0;
+  text-align: center;
+}
+
+/*
+  La foto pesa más que antes en el reparto (era 2fr contra 3fr). El motivo es
+  que dejó de ser una miniatura de referencia: es donde se comprueba de verdad
+  una cardinalidad dudosa, y el zoom rinde mucho más si el marco de partida es
+  grande. La lista sigue teniendo sitio de sobra porque sus filas son cortas.
+*/
+.importar__revision {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) 1fr;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Por debajo de este ancho la comparación en paralelo ya no cabe y se apilan. */
+@media (max-width: 900px) {
+  .importar__revision {
+    grid-template-columns: 1fr;
+  }
+}
+
+.importar__foto {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+
+.importar__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.importar__modelo-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: var(--radio-ajustado);
+  background: var(--fondo-3);
+  color: var(--texto-2);
+  border: 1px solid var(--borde);
+}
+
+.importar__confianza-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: var(--radio-ajustado);
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  color: var(--texto);
+}
+
+.importar__confianza-badge--alta {
+  border-color: var(--exito);
+  color: var(--exito);
+}
+
+.importar__confianza-badge--media {
+  border-color: var(--aviso);
+  color: var(--aviso);
+}
+
+/* --- la foto con zoom (FotoConLupa) --- */
+
+.lupa__marco {
+  /*
+    Altura fija a propósito. Si el marco creciera con la imagen, cada foto
+    colocaría los mandos del zoom a una altura distinta y una panorámica de
+    pizarra apuntada empujaría la lista fuera de la pantalla.
+  */
+  height: min(52vh, 460px);
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  background: var(--lupa-fondo);
+  cursor: zoom-in;
+  touch-action: none;
+}
+
+.lupa__marco:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.lupa__marco--ampliada {
+  cursor: grab;
+}
+
+.lupa__marco--ampliada:active {
+  cursor: grabbing;
+}
+
+.lupa__marco img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  user-select: none;
+  /* `image-rendering` lo decide el componente: depende de si se está ampliando
+     por encima del tamaño real de la foto o todavía reduciéndola. */
+}
+
+.lupa__mandos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.lupa__nivel {
+  color: var(--texto-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-width: 42px;
+  text-align: center;
+}
+
+.lupa__pista {
+  color: var(--texto-2);
+  font-size: 11px;
+  margin-left: auto;
+  text-align: right;
+}
+
+.importar__tabla {
+  min-width: 0;
+}
+
+.importar__avisos {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: var(--aviso);
+  font-size: 13px;
+}
+
+.importar__avisos--error {
+  color: var(--error);
+}
+
+.importar__acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   Importar desde un fichero XMI
+   -------------------------------------------------------------------------- */
+
+/*
+ * Más estrecho que la importación desde foto porque aquí no hay nada que
+ * comparar en paralelo: solo una lista de lo que va a entrar. Pero más alto,
+ * porque un XMI ajeno puede traer doscientas clases y hay que poder recorrerlas
+ * antes de decidir.
+ */
+.importar-xmi {
+  width: min(680px, 100%);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.importar-xmi__revision {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.importar-xmi__fuente {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--texto-2);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * El recuento es lo primero que se mira y a menudo lo único: dice de un vistazo
+ * si el fichero trae lo que se esperaba o el triple.
+ */
+.importar-xmi__recuento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: var(--fondo-3);
+  border-radius: var(--radio-ajustado);
+  font-size: 13px;
+  color: var(--texto-2);
+}
+
+.importar-xmi__recuento strong {
+  color: var(--texto);
+  font-size: 15px;
+  margin-right: 4px;
+}
+
+.importar-xmi__clases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  /* Con doscientas clases esta lista sola llenaría la pantalla y empujaría los
+     avisos fuera de la vista, que es justo lo que hay que leer. */
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+/* Las clases que se amplían, no se crean. Van en una línea de texto y no en la
+   rejilla de etiquetas de arriba porque son otra cosa: tocan lo que ya está
+   dibujado, y conviene que se lean como una frase y no como un recuento más. */
+.importar-xmi__ampliadas {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--texto-2);
+}
+
+.importar-xmi__ampliadas .etiqueta {
+  margin-right: 4px;
+}
+
+/*
+ * Lo que se guarda además del diagrama de clases. Enmarcado y no en la lista de
+ * recuentos porque no es un número más: es la otra mitad de lo que hace el
+ * botón, y esa mitad no aparece en la lista de operaciones de abajo.
+ */
+.importar-xmi__comunicacion {
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--acento);
+  border-radius: var(--radio-ajustado);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.importar-xmi__comunicacion p {
+  margin: 0 0 6px;
+  line-height: 1.8;
+}
+
+.importar-xmi__comunicacion p:last-child {
+  margin-bottom: 0;
+}
+
+.importar-xmi__comunicacion .etiqueta {
+  margin-right: 4px;
+}
+
+.importar-xmi__comunicacion .importar-xmi__detalle {
+  margin-bottom: 0;
+}
+
+.importar-xmi__detalle {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.importar-xmi__detalle summary {
+  cursor: pointer;
+  color: var(--texto-2);
+}
+
+.importar-xmi__detalle ol,
+.importar-xmi__detalle ul {
+  margin: 10px 0 0;
+  padding-left: 22px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.importar-xmi__detalle li {
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------------------
+   Importar un diagrama de clases desde una imagen
+   -------------------------------------------------------------------------- */
+
+/*
+ * Reutiliza la caja de la importación por foto —imagen a la izquierda, lo leído
+ * a la derecha— y añade lo que un diagrama necesita y una tabla no: una lista de
+ * relaciones donde se vea de un golpe qué cardinalidad tiene cada extremo.
+ */
+
+.importar-diagrama__titulo {
+  font-size: 13px;
+  color: var(--texto-2);
+  margin: 16px 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/*
+ * El aviso de cardinalidades sin leer.
+ *
+ * Va en rojo y arriba del todo, no en la lista de avisos amarilla de abajo, y la
+ * distinción es deliberada. Los demás avisos describen algo que ya se ha
+ * resuelto de una manera razonable —«se ha usado String», «se deja como está»—;
+ * este describe una suposición que nadie ha confirmado y que decide el esquema
+ * de la base de datos. Mezclarlo con los otros sería enseñar a ignorarlo.
+ */
+.importar-diagrama__alerta {
+  background: var(--superficie-error);
+  border: 1px solid var(--borde-error);
+  border-radius: var(--radio-ajustado);
+  color: var(--error);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 12px 0;
+  padding: 10px 12px;
+}
+
+/* El triángulo se alinea con la primera línea del párrafo, no con su centro
+   vertical: en un aviso de tres o cuatro renglones, centrado acabaría a la
+   altura del segundo y dejaría de leerse como el signo que abre el texto. */
+.alerta__simbolo {
+  vertical-align: -0.2em;
+  margin-right: 2px;
+}
+
+.importar-diagrama__alerta code {
+  background: var(--superficie-error-fuerte);
+  border-radius: var(--radio-ajustado);
+  padding: 1px 5px;
+}
+
+.importar-diagrama__clase,
+.importar-diagrama__atributo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.importar-diagrama__clase input,
+.importar-diagrama__atributo input[type='text'],
+.importar-diagrama__atributo > input:not([type]) {
+  flex: 1;
+  min-width: 0;
+}
+
+.importar-diagrama__atributo {
+  padding-left: 16px;
+  font-size: 13px;
+}
+
+.importar-diagrama__atributo label {
+  color: var(--texto-2);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/*
+  Los métodos van sangrados igual que los atributos, porque son hermanos: los dos
+  son compartimentos del mismo recuadro. Lo único que los distingue a la vista es
+  el paréntesis, que es exactamente lo que los distingue en UML.
+*/
+.importar-diagrama__metodo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-left: 16px;
+  font-size: 13px;
+}
+
+.importar-diagrama__metodo > input:not([type]) {
+  flex: 1;
+  min-width: 0;
+}
+
+/*
+  Los parámetros se leen, no se editan. En monoespaciada porque son una firma, y
+  recortados porque una lista larga no debe empujar fuera de la fila el botón de
+  quitar, que es la única acción que hay aquí.
+*/
+.importar-diagrama__parametros {
+  color: var(--texto-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.importar-diagrama__relacion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+/* El borde rojo hace que la fila se encuentre de un vistazo al bajar la lista,
+   sin tener que leer cada cardinalidad una por una. */
+.importar-diagrama__relacion--dudosa {
+  border-color: var(--borde-error);
+  background: var(--superficie-error);
+}
+
+.importar-diagrama__extremo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* El desplegable del extremo concreto que no se pudo leer. Marcar la relación
+   entera no bastaría: hay que saber a cuál de los dos lados mirar en la foto. */
+.importar-diagrama__dudosa {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+/* Lo sugerido NO se pinta igual que lo leído.
+   ------------------------------------------
+   Un valor supuesto por convención y uno leído de la pizarra deciden cosas
+   distintas —una clave foránea o una tabla de unión— y en cuanto entran al
+   lienzo son indistinguibles. Así que aquí, mientras todavía se puede
+   comprobar, se distinguen: ámbar y no rojo, porque ya no es un hueco; pero
+   tampoco neutro, porque sigue siendo una suposición de la máquina. El
+   subrayado punteado es para quien no separa bien esos dos colores. */
+.importar-diagrama__sugerida {
+  border-color: var(--aviso);
+  color: var(--aviso);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+.importar-diagrama__sugerir {
+  align-items: center;
+  color: var(--texto-2);
+  display: flex;
+  font-size: 13px;
+  gap: 10px;
+  line-height: 1.5;
+  margin: 10px 0;
+}
+
+.importar-diagrama__sugerir button {
+  flex-shrink: 0;
+}
+
+/* La raya de «aquí no aplica» ocupa el sitio del desplegable para que las filas
+   no se descuadren, pero no lo aparenta: sin borde y en gris, para que nadie
+   intente pulsarla. */
+.importar-diagrama__sin-cardinalidad {
+  color: var(--texto-2);
+  min-width: 56px;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   Historial de cambios
+   -------------------------------------------------------------------------- */
+
+/*
+ * Dejó de ser un diálogo.
+ * ----------------------
+ * Tenía ancho propio y `max-height: 86vh` porque se abría encima del diagrama.
+ * Un diálogo obliga a elegir entre ver lo que pasó y ver sobre qué pasó, y la
+ * pregunta que se le hace al historial —«¿quién dejó esta clase así?»— necesita
+ * las dos cosas delante a la vez. Acoplado abajo a la derecha, el tamaño lo
+ * decide la canaleta y el desplazamiento lo lleva el cuerpo del panel.
+ */
+.historial {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.historial__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.historial__entrada {
+  padding: 9px 10px;
+  border-radius: var(--radio-ajustado);
+  background: var(--fondo-3);
+  border: 1px solid transparent;
+}
+
+.historial__resumen {
+  margin: 0;
+  font-size: 13px;
+  /* Los nombres vienen de diagramas, de OCR y de ficheros ajenos: uno larguísimo
+     no debe empujar el resto del cuadro fuera de la pantalla. */
+  overflow-wrap: anywhere;
+}
+
+.historial__firma {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--texto-2);
+}
+
+.historial__autor {
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.historial__origen {
+  font-style: italic;
+}
+
+.historial__propuesta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--texto-2);
+  border-left: 2px solid var(--acento);
+  padding-left: 7px;
+}
+
+/* La hora no cuadra con el orden. Se avisa en vez de reordenar por fecha, que
+   sería creerse un reloj que ya ha demostrado estar mal. */
+.historial__dudoso {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--error);
+}
+
+.historial__detalles {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--texto-2);
+}
+
+.historial__detalles summary {
+  cursor: pointer;
+}
+
+.historial__detalles ul {
+  margin: 5px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.historial__autoria {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Dentro del panel de propiedades la lista es secundaria: se limita su altura
+   para que no empuje al botón de eliminar fuera de la vista. */
+.historial__lista--compacta {
+  max-height: 220px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+/* Lo que el historial no es. Quien lo abra para resolver una discusión tiene
+   derecho a saber que esto reconstruye lo que pasó entre gente que colabora, y
+   que no está pensado para demostrar nada frente a quien quiera falsearlo. */
+.historial__nota {
+  margin: 12px 0 0;
+  color: var(--texto-2);
+  font-size: 11px;
+}
+
+/* --------------------------------------------------------------------------
+   La guía (Guia.tsx)
+   -------------------------------------------------------------------------- */
+
+/*
+  El botón flotante se queda en una esquina y no en la barra de herramientas.
+  La barra pertenece al editor y la pregunta «¿cómo empiezo?» se hace antes de
+  abrir ningún proyecto, cuando esa barra todavía no existe.
+*/
+.boton-ayuda {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radio);
+  background: var(--fondo-3);
+  /*
+    El botón flota de verdad sobre el lienzo —está en `position: fixed` y tapa
+    lo que haya debajo—, así que aquí la sombra no es adorno: es la señal de
+    qué capa recibe el clic. Lo que se retiró en su día fue el desenfoque de
+    20 px sin recorte, que hacía levitar el botón como una tarjeta; este está
+    desplazado y recortado, y se apoya en un borde más marcado que el resto de
+    la interfaz. La regla completa de dónde se permite sombra está en
+    `estilos.test.ts`.
+  */
+  border: 1px solid var(--borde-fuerte);
+  box-shadow: var(--sombra);
+  font-weight: 600;
+  /* En un móvil el pulgar necesita un objetivo de 44 px; el texto se esconde
+     pero el botón no encoge por debajo de eso. */
+  min-height: 44px;
+}
+
+.boton-ayuda:hover {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+/* --------------------------------------------------------------------------
+   El asistente flotante (Asistente.tsx, modo="flotante")
+   --------------------------------------------------------------------------
+
+   Antes esto era una franja de ancho completo, siempre montada, pegada al
+   fondo del editor. En una pantalla ancha era una barra vacía la mayor parte
+   del tiempo —lo único que hacía algo era «Interpretar», su último control—,
+   y encima caía justo en la esquina que ya quería el botón de ayuda. La
+   burbuja resuelve las dos cosas: ocupa una esquina en vez de una franja
+   entera, y el panel con el formulario solo existe mientras hace falta.
+
+   Se apila sobre `.boton-ayuda` y no al revés porque la ayuda ya vivía en esa
+   esquina; mover la burbuja del asistente evitaba reabrir la posición de un
+   botón que ya se había resuelto una vez.
+   -------------------------------------------------------------------------- */
+
+.asistente-flotante__burbuja {
+  position: fixed;
+  right: 16px;
+  bottom: 76px; /* 16 (borde) + 44 (alto de `.boton-ayuda`) + 16 (aire) */
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--borde-fuerte);
+  background: var(--fondo-3);
+  box-shadow: var(--sombra);
+}
+
+.asistente-flotante__burbuja:hover {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+/*
+  El punto no lleva número: contar propuestas pendientes sugeriría una bandeja
+  de mensajes que se acumulan, y aquí solo hay una conversación a la vez. Que
+  haya algo pendiente ya lo dice todo.
+*/
+.asistente-flotante__burbuja--aviso {
+  position: relative;
+}
+
+.asistente-flotante__burbuja--aviso::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--acento);
+  border: 2px solid var(--fondo-3);
+}
+
+.asistente-flotante__panel {
+  position: fixed;
+  right: 16px;
+  bottom: 132px; /* encima de las dos burbujas apiladas, con el mismo aire */
+  z-index: 40;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(70vh, 640px);
+  border-radius: var(--radio);
+  border: 1px solid var(--borde-fuerte);
+  box-shadow: var(--sombra);
+}
+
+.guia {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 60%);
+}
+
+.guia__caja {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(720px, 100%);
+  /* No `height`: la caja crece con la respuesta y no deja un hueco vacío
+     mientras solo hay una pregunta escrita. El tope evita que se salga. */
+  max-height: min(86vh, 780px);
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--fondo-2);
+  /* Lo mismo que en `.boton-ayuda`: la separación del fondo la marca el borde,
+     La separación la marcan el borde y una sombra acotada, no los 60 px de
+     desenfoque que hubo aquí: el velo oscuro de `.guia` ya aísla la caja, así
+     que la sombra solo tiene que decir cuál de las dos capas recibe el clic. */
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.guia__cabecera {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.guia__cabecera h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+/*
+  Dice con qué está respondiendo: el modelo local o la búsqueda del manual.
+  No es un detalle técnico de adorno. Las dos respuestas se parecen en la
+  pantalla y no se fían igual, y quien lee tiene derecho a saber cuál está
+  leyendo antes de actuar en consecuencia.
+*/
+.guia__estado {
+  grid-column: 1;
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 12px;
+}
+
+.guia__cerrar {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: flex;
+  gap: 8px;
+}
+
+/* La entrada de vuelta al recorrido de bienvenida. Discreta a propósito: es
+   para quien lo busca, no para quien viene a preguntar algo. */
+.guia__recorrido {
+  background: transparent;
+  border-color: var(--borde);
+  color: var(--texto-2);
+  font-size: 12px;
+}
+
+.guia__recorrido:hover:not(:disabled) {
+  background: transparent;
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+.guia__entrada {
+  display: flex;
+  gap: 8px;
+}
+
+.guia__entrada input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Que el micrófono está abierto y que las pausas no cortan la pregunta. Se pinta
+   con los colores del error y no con los del aviso porque no es una advertencia:
+   es el único sitio de la pantalla que dice que se está grabando, y eso tiene que
+   verse antes de hablar, no después. */
+.guia__escuchando {
+  margin: 0;
+  padding: 6px 10px;
+  background: var(--superficie-error);
+  border: 1px solid var(--borde-error);
+  border-radius: var(--radio-ajustado);
+  color: var(--error);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.guia__ejemplos {
+  color: var(--texto-2);
+  font-size: 13px;
+}
+
+.guia__ejemplos p {
+  margin: 0 0 6px;
+}
+
+.guia__ejemplos ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+
+.guia__ejemplo {
+  background: transparent;
+  border-color: var(--borde);
+  color: var(--acento);
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: var(--radio-ajustado);
+}
+
+/*
+  La respuesta, con forma de respuesta.
+
+  Antes era un rectángulo con una barra de acento a la izquierda: la forma de
+  una cita en un documento. Encajaba cuando lo único que salía de aquí era texto
+  para leer, y dejó de encajar cuando el panel empezó a contestar en voz alta
+  sin que nadie pulse nada. Lo que se mira mientras algo habla no es una cita, y
+  la barra vertical apunta al margen en lugar de a quien contesta.
+
+  El redondeo grande y el disco del icono hacen ese trabajo. La barra se va: con
+  el disco delante ya hay una señal de origen, y dos a la vez solo compiten.
+*/
+.guia__respuesta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 16px 18px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-amplio);
+}
+
+/*
+  El disco de quien contesta. Es un círculo de verdad —`50%`, no una esquina
+  redondeada—, y va en el color de acento porque es lo único de la caja que
+  identifica el origen del texto ahora que no hay barra lateral.
+*/
+.guia__marca {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--acento);
+  color: var(--fondo-1);
+  /* La cabecera de la caja ya tiene su interlineado; el disco se alinea con la
+     primera línea del texto y no con el borde de arriba. */
+  margin-top: 1px;
+}
+
+.guia__respuesta p {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.guia__acciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.guia__leer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 5px 12px;
+  /* Pastilla: sale del mismo token que la caja, y a esta altura de botón el
+     radio ya es mayor que la mitad, así que el borde es un semicírculo. */
+  border-radius: var(--radio-amplio);
+}
+
+/*
+  Que está sonando se dice mirando, no solo leyendo: las mismas barras del
+  asistente móvil, con la misma animación, porque es el mismo hecho.
+*/
+.guia__sonando {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--texto-2);
+}
+
+.guia__sonando span {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.guia__sonando i {
+  width: 3px;
+  height: 12px;
+  background: var(--acento);
+  border-radius: 1px;
+  animation: onda-audio 0.8s ease-in-out infinite alternate;
+}
+
+.guia__sonando i:nth-child(2) {
+  animation-delay: 0.25s;
+  height: 14px;
+}
+
+.guia__sonando i:nth-child(3) {
+  animation-delay: 0.45s;
+  height: 9px;
+}
+
+/* Ocupa el sitio del botón «Escuchar» cuando no hay voz. El margen superior lo
+   pone ya `.guia__acciones`, que es quien coloca la fila entera. */
+.guia__leer-nota {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--texto-2);
+}
+
+.guia__error {
+  margin: 0;
+  color: var(--aviso);
+  font-size: 13px;
+  /* Mismo motivo que en `.asistente__mensaje`: hay avisos de varias líneas. */
+  white-space: pre-line;
+}
+
+.guia__vacio {
+  margin: 0;
+  color: var(--texto-2);
+}
+
+.guia__fuentes h3 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-2);
+}
+
+.guia__fuentes article {
+  padding: 10px 0;
+  border-top: 1px solid var(--borde);
+}
+
+/* El camino de encabezados, que es lo que dice de qué documento sale. */
+.guia__fuentes h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--acento);
+  font-weight: 600;
+}
+
+.guia__fuentes p {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+/* En pantalla estrecha la caja ocupa todo y el botón deja solo el interrogante:
+   la palabra «Ayuda» se come el sitio del pulgar sin añadir información. */
+@media (max-width: 620px) {
+  .guia {
+    padding: 0;
+  }
+
+  .guia__caja {
+    max-height: 100%;
+    height: 100%;
+    border-radius: 0;
+    border: none;
+  }
+
+  .guia__entrada {
+    flex-wrap: wrap;
+  }
+
+  .boton-ayuda span {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   El recorrido de primer acceso (AsistenteDps.tsx)
+   --------------------------------------------------------------------------
+
+   Las clases se llaman `recorrido__…` y no `asistente__…` aunque el componente
+   se llame así. El bloque de arriba —la franja de voz del editor, `Asistente
+   .tsx`— ya ocupaba `.asistente` y `.asistente__entrada`, y al estar este más
+   abajo en la hoja se los estaba quedando: la franja de voz perdía su altura y
+   su borde en cuanto se cargaba este fichero. Dos componentes con el mismo
+   bloque BEM no pueden convivir, y el que cambia de nombre es el nuevo. */
+
+/*
+  Dos columnas: el índice a la izquierda y la lámina a la derecha.
+
+  El índice no se esconde tras un botón. Un recorrido del que no se ve cuánto
+  queda se cierra a la tercera lámina, y esconder el mapa en la pantalla de
+  bienvenida es justo donde menos se puede presuponer que alguien sabrá
+  buscarlo.
+
+  Es también la única superficie de la aplicación que se ve antes que el
+  diagrama, así que hereda el repertorio entero del resto —los mismos tokens de
+  color, el mismo radio, los mismos iconos dibujados— y no estrena nada. Una
+  pantalla de bienvenida con su propia paleta es lo que hace que el producto
+  parezca dos productos.
+*/
+.recorrido {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 60%);
+}
+
+/*
+  `grid-template-rows: minmax(0, 1fr)` es lo que hace que las dos columnas se
+  desplacen por dentro en vez de desbordar.
+
+  Sin esa línea, la fila implícita se dimensiona por su contenido: la lámina de
+  las ocho funcionalidades la estiraba a 900 px, la caja se quedaba en sus 720
+  de máximo y el resto lo cortaba el `overflow: hidden` de aquí abajo. Las
+  columnas medían lo que medía la fila, así que su propio `overflow-y: auto` no
+  tenía nada que hacer —cabían enteras dentro de sí mismas— y no había manera de
+  llegar a lo que quedaba fuera: media lista y ningún botón. Con la fila atada a
+  la altura de la caja, quien desborda es el contenido de cada columna, que es
+  quien sabe desplazarse.
+
+  `minmax(0, 1fr)` y no `1fr` porque `1fr` es `minmax(auto, 1fr)`, y ese `auto`
+  vuelve a ser el tamaño del contenido: el mismo problema con otra sintaxis.
+*/
+.recorrido__caja {
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  width: min(940px, 100%);
+  max-height: min(88vh, 720px);
+  overflow: hidden;
+  background: var(--fondo-2);
+  /*
+    Misma lectura que en `.guia__caja`: está sobre el velo, en otra capa, y la
+    sombra dice cuál de las dos superficies recibe el clic. La lista de los
+    sitios donde se permite está en `estilos.test.ts`.
+  */
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+/* --- El índice ----------------------------------------------------------- */
+
+/* El mismo `min-height: 0` que la lámina, y por el mismo motivo: con las ocho
+   secciones desplegadas el índice también se pasa de largo. */
+.recorrido__indice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 20px 14px;
+  overflow-y: auto;
+  background: var(--fondo);
+  border-right: 1px solid var(--borde);
+}
+
+/*
+  El nombre, arriba del índice y no en la lámina.
+
+  En la lámina cambia con cada paso —la portada ya se titula así— y repetirlo
+  encima haría que el título de la primera pantalla saliera dos veces. Aquí se
+  queda fijo, que es lo que hace de marca: dice dónde se está durante las seis.
+*/
+.recorrido__marca {
+  margin: 0 0 4px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--texto-2);
+}
+
+.recorrido__indice ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recorrido__entrada {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  border-radius: var(--radio-ajustado);
+  color: var(--texto-2);
+  font-size: 12px;
+}
+
+.recorrido__entrada:hover:not(:disabled) {
+  background: var(--fondo-3);
+  border-color: transparent;
+  color: var(--texto);
+}
+
+.recorrido__entrada--actual {
+  background: var(--fondo-3);
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/*
+  El número va en un disco, y el de la sección en curso se invierte. Es la única
+  señal de posición que funciona sin color: quien no distingue el acento del
+  gris sigue viendo cuál de los seis está relleno.
+*/
+.recorrido__numero {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--fondo-3);
+  color: var(--texto-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.recorrido__entrada--actual .recorrido__numero {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.recorrido__rotulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+  Los puntos de la sección en curso, desplegados bajo su entrada. Es lo que hace
+  que el índice sea detallado sin ser una pared: las otras cinco secciones
+  siguen ocupando una línea cada una.
+*/
+.recorrido__subindice {
+  list-style: none;
+  margin: 2px 0 6px;
+  padding: 0 8px 0 38px;
+  color: var(--texto-2);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.recorrido__subindice li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- La lámina ----------------------------------------------------------- */
+
+/*
+  `min-height: 0` no es de adorno, es lo que hace que esto se desplace.
+
+  Las dos columnas son celdas de una rejilla, y una celda mide por omisión lo
+  que mida su contenido (`min-height: auto`) aunque el contenedor tenga puesto
+  un máximo. Con eso, la lámina de las ocho funcionalidades crecía hasta pasarse
+  de la caja, `overflow-y: auto` no llegaba a activarse nunca —no había nada que
+  desplazar, la celda cabía en sí misma— y lo que sobraba lo recortaba el
+  `overflow: hidden` de la caja sin dejar forma de alcanzarlo. Se veía media
+  lista y ningún botón.
+
+  El relleno de abajo lo pone el pie y no la lámina: con `position: sticky` el
+  pie se detiene en el borde del contenedor, y un hueco de 18 px por debajo
+  dejaría ver pasar el texto entre los botones y el borde de la caja.
+*/
+.recorrido__lamina {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 24px 26px 0;
+  overflow-y: auto;
+}
+
+.recorrido__paso {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--acento);
+}
+
+.recorrido__cabecera h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+/* El título recibe el foco al cambiar de lámina —es lo que hace que un lector
+   de pantalla la lea— y sin esto el navegador le dibujaría el anillo de foco a
+   un texto que nadie ha pulsado. El anillo se quita solo para el foco de
+   programa: `:focus-visible` sigue pintándolo si se llega con el teclado. */
+.recorrido__cabecera h2:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.recorrido__entradilla {
+  margin: 10px 0 0;
+  max-width: 62ch;
+  color: var(--texto-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.recorrido__puntos {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.recorrido__punto {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  background: var(--fondo-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+}
+
+.recorrido__punto h3 {
+  margin: 0 0 3px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.recorrido__punto p {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--texto-2);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Mismo disco que el de la guía, en pequeño: identifica sin colorear el texto. */
+.recorrido__icono {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--fondo-2);
+  border: 1px solid var(--borde);
+  color: var(--acento);
+}
+
+/*
+  La nota al pie de una lámina, en ámbar. Es el mismo código que los avisos del
+  revisor a propósito: lo que dice es de la misma clase —«esto es opcional»,
+  «este orden importa»— y enseñar dos amarillos distintos para lo mismo obliga a
+  aprenderse dos.
+*/
+.recorrido__nota {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: start;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--aviso);
+  border-radius: var(--radio-ajustado);
+  color: var(--aviso);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/*
+  Se anuncia, no se ve. No se usa `display: none` ni `visibility: hidden`: las
+  dos lo esconden también del lector de pantalla, que es lo único para lo que
+  existe.
+*/
+.recorrido__anuncio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- El pie -------------------------------------------------------------- */
+
+/*
+  El pie se queda pegado abajo mientras la lámina se desplaza.
+
+  Sin esto, la lámina de las ocho funcionalidades empujaba «Siguiente» fuera de
+  la caja: con la ventana a 720 px de alto se veía la mitad de la lista y
+  ningún botón, y el recorrido parecía no tener salida hasta que uno adivinaba
+  que aquello se desplazaba. Pegado, la manera de avanzar, de retroceder y de
+  salir está siempre en el mismo sitio, mida lo que mida la lámina.
+
+  El fondo no es decorativo: sin él, el texto que pasa por debajo se lee a
+  través de los botones.
+*/
+.recorrido__pie {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 14px 0 18px;
+  background: var(--fondo-2);
+  border-top: 1px solid var(--borde);
+}
+
+/*
+  «Saltar» está a la izquierda del todo, separado de los otros dos y sin relleno
+  de botón. No se esconde —quien quiere entrar ya tiene que poder— pero tampoco
+  compite con «Siguiente»: el peso visual es la única forma honesta de decir
+  cuál de los dos es la salida y cuál el camino.
+*/
+.recorrido__saltar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  background: transparent;
+  border-color: transparent;
+  color: var(--texto-2);
+  font-size: 12px;
+}
+
+.recorrido__saltar:hover:not(:disabled) {
+  background: transparent;
+  border-color: var(--borde);
+  color: var(--texto);
+}
+
+.recorrido__puntitos {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+
+.recorrido__puntito {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--borde-fuerte);
+}
+
+.recorrido__puntito--actual {
+  background: var(--acento);
+  /* El de la lámina en curso además se alarga: en una tira de seis discos
+     iguales, el cambio de color solo se ve si se está mirando. */
+  width: 18px;
+  border-radius: var(--radio-ajustado);
+}
+
+.recorrido__botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/*
+  El `nowrap` es lo que mantiene el pie de la misma altura en las seis láminas.
+
+  En la última, «Siguiente» pasa a ser «Empezar a modelar», y con las columnas
+  del pie en `1fr auto 1fr` esa columna medía lo mismo que la de «Saltar el
+  recorrido»: el rótulo no cabía, se partía en dos líneas y el pie crecía un
+  renglón justo en la lámina del final, de modo que los botones daban un salto
+  al llegar a ella. Prohibido el corte, el mínimo de la columna pasa a ser el
+  rótulo entero; como `1fr` respeta ese mínimo y las dos columnas laterales son
+  iguales, las dos crecen a la vez y los puntitos siguen centrados.
+*/
+.recorrido__botones .boton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/*
+  En un teléfono el índice no cabe al lado: pasa arriba, en una tira que se
+  desplaza en horizontal. Se conserva entero en vez de reducirlo a los puntitos
+  porque es lo que dice de qué va cada lámina, y en la pantalla pequeña es
+  justo donde menos se ve el conjunto.
+*/
+@media (max-width: 720px) {
+  .recorrido {
+    padding: 0;
+  }
+
+  .recorrido__caja {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border: none;
+    border-radius: 0;
+  }
+
+  .recorrido__indice {
+    border-right: none;
+    border-bottom: 1px solid var(--borde);
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .recorrido__indice ol {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+  }
+
+  .recorrido__entrada {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  /* El detalle de la sección en curso no cabe en una tira horizontal, y
+     desplegarlo dentro de ella empujaría las demás fuera de la pantalla. */
+  .recorrido__subindice {
+    display: none;
+  }
+
+  .recorrido__lamina {
+    padding: 16px 14px 0;
+  }
+
+  .recorrido__cabecera h2 {
+    font-size: 18px;
+  }
+
+  /* Con tres celdas en una fila, «Saltar el recorrido» y «Anterior» se parten
+     por la mitad. El pie pasa a dos filas: los puntitos arriba, centrados, y
+     los botones debajo repartidos. */
+  .recorrido__pie {
+    grid-template-columns: 1fr auto;
+  }
+
+  .recorrido__puntitos {
+    grid-column: 1 / -1;
+    justify-content: center;
+    order: -1;
+    padding-bottom: 8px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Pantalla estrecha: el editor en un móvil
+   --------------------------------------------------------------------------
+
+   Un teléfono de 390 px no tiene ancho que repartir. Antes el panel medía 320 px
+   fijos y se lo quedaba casi entero, así que aquí abajo se cambiaba de eje: el
+   lienzo y el panel pasaban a repartirse la altura. Con tres columnas ese arreglo
+   ya no sirve —serían tres franjas apiladas y el lienzo se quedaría con un
+   tercio—, y sobre todo ya no hace falta: los paneles se pliegan.
+
+   Lo que se hace es sacar las columnas de la rejilla. Las pistas laterales
+   vuelven a medir lo que mide el riel plegado, y la columna que se abra se dibuja
+   *encima* del lienzo en vez de robarle ancho. El lienzo conserva siempre la
+   pantalla completa, y consultar el árbol o las propiedades es taparlo un
+   momento, no encogerlo para siempre.
+
+   Que arranque todo plegado no lo decide esta hoja sino `disposicionInicial`,
+   que mira el ancho de la ventana al abrir el proyecto. El CSS solo se ocupa de
+   que abrir uno no cueste el diagrama.
+
+   El corte sigue en 820 px y no en 480: una tablet en vertical (768 px) tiene el
+   mismo problema que un móvil, no uno distinto.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 820px) {
+  .editor__cuerpo {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    position: relative;
+  }
+
+  /*
+    `86vw` y no el ancho guardado a secas: un panel que se dejó en 480 px en el
+    portátil taparía la pantalla entera del teléfono, y sin un borde de lienzo
+    visible al lado no queda claro que hay algo debajo ni por dónde volver.
+  */
+  .columna {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 6;
+  }
+
+  /*
+    El canto que da al lienzo va marcado con un píxel, no con una sombra de 24.
+    La sombra existía para que se entendiera que la columna está por encima del
+    diagrama y no empujándolo; un borde del color fuerte dice lo mismo, no se
+    desparrama sobre las cajas que hay debajo —que es lo que hacía ilegible el
+    borde del lienzo en el teléfono— y no cambia de aspecto entre navegadores.
+  */
+  .columna--izquierda {
+    left: 0;
+    width: min(var(--ancho-izquierda, var(--panel-ancho)), 86vw);
+    border-right: 1px solid var(--borde-fuerte);
+  }
+
+  .columna--derecha {
+    right: 0;
+    width: min(var(--ancho-derecha, var(--panel-ancho)), 86vw);
+    border-left: 1px solid var(--borde-fuerte);
+  }
+
+  /*
+    La barra ocupa el ancho entero en su segunda fila en vez de alinearse a la
+    derecha: con `margin-left: auto` los once controles se empujaban contra el
+    borde y dejaban un hueco irregular a la izquierda que no cabía nada.
+  */
+  .barra {
+    padding: 6px 10px;
+    gap: 6px 8px;
+  }
+
+  /*
+    Aquí había media docena de reglas para encoger `.barra__herramientas`: la
+    barra ocupaba el ancho entero en una segunda fila y sus botones bajaban a
+    12 px de letra y 38 de alto. Sobran desde que la cabecera no la monta en
+    pantalla estrecha —sus acciones están abajo, en la barra del pulgar—. Eran
+    además un parche sobre el problema equivocado: el tamaño no era lo que
+    fallaba, era que estaban en la franja a la que el pulgar no llega.
+  */
+
+  /* La franja del asistente compite con el lienzo por la misma altura, y en un
+     móvil el lienzo la necesita más. Sigue creciendo cuando hay una propuesta
+     que leer, solo que menos. */
+  .asistente {
+    max-height: 30vh;
+    padding: 8px 10px;
+  }
+
+  /* El hueco de la franja del sistema lo reserva ahora la barra del pulgar, que
+     es la que toca el canto de abajo. Dejarlo también aquí abriría una banda
+     vacía en mitad de la pantalla. */
+  .barra-estado {
+    padding-bottom: 0;
+  }
+
+  /*
+    El botón de ayuda flota en la esquina inferior derecha, que en el editor es
+    justo donde está ahora también el quinto botón del pulgar. Se sube por
+    encima de esa franja: si se quedara donde estaba, taparía «Encuadrar», que
+    es precisamente el botón que hay que poder pulsar cuando el diagrama se ha
+    ido de la vista.
+  */
+  .boton-ayuda {
+    right: 10px;
+    bottom: calc(14px + 58px + env(safe-area-inset-bottom));
+  }
+
+  /*
+    La burbuja del asistente se apila sobre el botón de ayuda con el mismo
+    razonamiento: en pantalla ancha se apoya en los 16 px del borde, pero aquí
+    ese borde ya lo desplazó la barra del pulgar, así que hay que sumar el
+    mismo desplazamiento en vez de repetir el número a mano.
+  */
+  .asistente-flotante__burbuja {
+    right: 10px;
+    bottom: calc(14px + 58px + env(safe-area-inset-bottom) + 60px);
+  }
+
+  .asistente-flotante__panel {
+    right: 10px;
+    left: 10px;
+    width: auto;
+    bottom: calc(14px + 58px + env(safe-area-inset-bottom) + 116px);
+  }
+
+  /* Los modales dejan de ser tarjetas centradas con aire alrededor: a este ancho
+     el margen es espacio que le falta al contenido. */
+  .modal {
+    padding: 0;
+  }
+
+  .modal__caja,
+  .importar,
+  .importar-xmi,
+  .informe,
+  .generado,
+  .historial {
+    max-height: 100%;
+    height: 100%;
+    border-radius: 0;
+    border: none;
+    overflow-y: auto;
+  }
+
+  /*
+    El tablero pasa a una columna. Dos columnas de 1fr en un teléfono dejan los
+    nombres de proyecto en tiras de ocho caracteres con puntos suspensivos, que
+    es peor que desplazarse un poco más: la lista de lo que no genera no sirve de
+    nada si no se lee cuál es.
+  */
+  .tablero__secciones {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .tablero {
+    padding: 12px;
+  }
+
+  /* Las cuatro cifras caben en dos filas de dos en vez de encogerse. */
+  .tablero__cifras {
+    gap: 8px 24px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Objetivos táctiles
+   --------------------------------------------------------------------------
+
+   Por puntero grueso y no por ancho de pantalla. Son dos preguntas distintas y
+   se habían estado confundiendo: `max-width` dice cuánto sitio hay, y aquí lo
+   que importa es con qué se apunta. Una tableta de 1024 px en horizontal es
+   ancha y se toca con el dedo; un portátil con pantalla táctil, igual. Al revés
+   también pasa: una ventana estrecha en un escritorio con ratón no necesita
+   nada de esto, y agrandar sus controles solo le quitaría sitio.
+
+   El número de referencia es 44, que es `LADO_TACTIL` en `barra-pulgar.ts`.
+   `estilos.test.ts` lee esta hoja y comprueba que ninguna de estas cifras baje
+   de él, que es la única forma de que la constante y el CSS no se separen.
+   -------------------------------------------------------------------------- */
+
+@media (pointer: coarse) {
+  /*
+    Los controles de React Flow vienen de fábrica a 26 px. En pantalla estrecha
+    ni se montan, pero en una tableta ancha sí, y ahí eran tres objetivos de
+    26 px pegados uno encima de otro: fallar el de en medio significa acercar
+    cuando se quería alejar.
+  */
+  .react-flow__controls-button {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+
+  /* Los del aumento medían 20×20, que es la mitad de la yema que los pulsa. */
+  .barra-estado__boton {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .barra-estado__boton--ancho {
+    min-width: 44px;
+    padding: 0 10px;
+  }
+}
+
+/*
+  El conector, agrandado solo mientras se está relacionando.
+
+  Los cuatro puntos de la caja miden 8 px, que con un dedo es imposible: la yema
+  cubre unos 40 y tapa el punto antes de tocarlo. La tentación es agrandarlos
+  siempre en táctil, y es justo lo que no hay que hacer —una zona sensible de
+  44 px en cada lado de una caja de 160×80 deja la caja rodeada de trampas, y
+  arrastrarla para moverla empezaría a trazar una relación—.
+
+  Por eso el área grande aparece con la herramienta armada y solo entonces, que
+  es cuando los conectores además se ven: es un modo que se entra a propósito
+  desde la paleta o desde la barra del pulgar, y mientras dura lo único que se
+  hace es tirar de un conector a otro.
+
+  Va en un `::after` y no en el `width` del propio punto: cambiar su caja
+  movería el punto pintado, porque React Flow lo coloca con desplazamientos
+  calculados sobre su tamaño. Un pseudoelemento no es un nodo del DOM, así que
+  el evento sigue llegando al conector y el arrastre funciona igual.
+*/
+@media (pointer: coarse) {
+  .lienzo--relacionando .caja__conector::after {
+    content: '';
+    position: absolute;
+    /* 8 del punto + 18 por lado = 44. */
+    inset: -18px;
+  }
+}
+
+/* ==========================================================================
+   El tablón: comunicación interna del proyecto
+   ==========================================================================
+
+   Un hilo de conversación dentro de una columna de 300 px. Las dos decisiones
+   que sostienen el resto:
+
+   1. **El hilo crece y la caja de escribir no.** La columna es una rejilla de
+      dos filas con la primera en `1fr` y `min-height: 0`. Sin ese cero la fila
+      se estira hasta el alto de su contenido —es el tamaño mínimo automático de
+      una rejilla— y la caja de escribir sale empujada fuera de la pantalla en
+      cuanto hay quince mensajes.
+
+   2. **No hay burbujas ni colores por autor.** Un mensaje propio de fondo azul
+      a la derecha es el idioma de la mensajería personal, y aquí la columna
+      mide lo que mide: una burbuja alineada a la derecha dentro de 300 px deja
+      un texto de cuarenta caracteres por línea. El autor se dice una vez por
+      bloque, en texto, como en el historial de al lado.
+   ========================================================================== */
+
+.tablon {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  min-height: 0;
+  gap: 8px;
+}
+
+.tablon__hilo {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* El separador de día: una línea con la fecha encima, centrada. */
+.tablon__dia {
+  margin: 4px 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--texto-2);
+  border-top: 1px solid var(--borde);
+  padding-top: 6px;
+}
+
+.tablon__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tablon__autor {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--fuente-ui);
+  color: var(--texto);
+}
+
+/* «(usted)» no compite con el nombre: dice de quién es el mensaje al repasar
+   el hilo, y en negrita sería el nombre lo que se pierde. */
+.tablon__yo {
+  font-weight: 400;
+  color: var(--texto-2);
+}
+
+.tablon__mensajes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/*
+  La hora y la papelera ocupan sitio siempre, también cuando están invisibles.
+  Si aparecieran al pasar el ratón cambiando el ancho disponible, el texto del
+  mensaje se recompondría bajo el cursor y la línea que se estaba leyendo
+  saltaría.
+*/
+.tablon__mensaje {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: start;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: var(--radio-ajustado);
+}
+
+.tablon__mensaje:hover {
+  background: var(--fondo-3);
+}
+
+.tablon__texto {
+  margin: 0;
+  /* El texto llega tal cual lo escribieron: los saltos de línea de una lista
+     de tres puntos son parte del mensaje, y colapsarlos la convierte en un
+     párrafo. `pre-wrap` los conserva y sigue ajustando al ancho. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.tablon__hora {
+  font-size: 10px;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+
+.tablon__retirar {
+  background: none;
+  border: none;
+  color: var(--texto-2);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: var(--radio-ajustado);
+  /* Invisible hasta que se apunta al mensaje, pero presente en el árbol de
+     accesibilidad y alcanzable con el tabulador: `visibility: hidden` lo
+     sacaría de los dos sitios. */
+  opacity: 0;
+}
+
+.tablon__mensaje:hover .tablon__retirar,
+.tablon__retirar:focus-visible {
+  opacity: 1;
+}
+
+.tablon__retirar:hover {
+  color: var(--error);
+}
+
+.tablon__mensaje--retirado {
+  grid-template-columns: 1fr auto;
+}
+
+.tablon__retirado {
+  font-style: italic;
+  color: var(--texto-2);
+  font-size: var(--fuente-ui);
+}
+
+/* ---- La nota de voz ---------------------------------------------------- */
+
+.tablon__voz {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tablon__reproducir {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: var(--fondo-3);
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.tablon__reproducir:hover:not(:disabled) {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+
+.tablon__reproducir:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* El reproductor del navegador a 28 px de alto para que no domine la fila. */
+.tablon__audio {
+  height: 28px;
+  max-width: 100%;
+  flex: 1 1 140px;
+}
+
+.tablon__duracion {
+  font-size: 11px;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablon__cargando-voz,
+.tablon__fallo-voz {
+  font-size: 11px;
+  color: var(--texto-2);
+}
+
+.tablon__fallo-voz {
+  color: var(--error);
+}
+
+/* ---- Escribir ---------------------------------------------------------- */
+
+.tablon__error {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--borde-error);
+  background: var(--superficie-error);
+  border-radius: var(--radio-ajustado);
+  font-size: 11px;
+}
+
+.tablon__redactar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--borde);
+  padding-top: 8px;
+}
+
+.tablon__entrada {
+  width: 100%;
+  resize: vertical;
+  min-height: 48px;
+  font: inherit;
+  color: var(--texto);
+  background: var(--fondo-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 6px 8px;
+}
+
+.tablon__entrada:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+.tablon__acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* El contador de caracteres empuja los botones a la derecha y solo aparece
+   cerca del tope: enseñarlo desde el primer carácter convierte un mensaje de
+   dos líneas en un examen. */
+.tablon__restantes {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablon__microfono {
+  margin-left: auto;
+}
+
+/* ---- Grabando ---------------------------------------------------------- */
+
+.tablon__grabando {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--borde);
+  padding-top: 8px;
+}
+
+/* El punto rojo que parpadea. Es la única forma de decir «esto está abierto»
+   que se entiende sin leer, y el micrófono abierto merece decirse sin leer. */
+.tablon__punto {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--error);
+  animation: tablon-latido 1.4s ease-in-out infinite;
+}
+
+@keyframes tablon-latido {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Quien haya pedido menos movimiento no lo pierde: el punto se queda fijo y
+   encendido, que sigue diciendo lo mismo. */
+@media (prefers-reduced-motion: reduce) {
+  .tablon__punto {
+    animation: none;
+  }
+}
+
+.tablon__transcurrido {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.tablon__restante {
+  font-size: 11px;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
+
+.tablon__restante--poco {
+  color: var(--error);
+}
+
+/*
+  Con el dedo, los dos controles pequeños del hilo.
+
+  El de reproducir crece a 44 y la papelera deja de esconderse: en una pantalla
+  táctil no hay «pasar el ratón por encima», así que un botón que solo aparece
+  al apuntar es un botón que no existe.
+*/
+@media (pointer: coarse) {
+  .tablon__reproducir {
+    width: 44px;
+    height: 44px;
+  }
+
+  .tablon__retirar {
+    opacity: 1;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ---- El panel de versiones --------------------------------------------- */
+
+.versiones {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  min-height: 0;
+  gap: 8px;
+}
+
+.versiones__hilo {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+
+.versiones__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.versiones__version {
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 8px;
+}
+
+.versiones__mensaje {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--fuente-ui);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.versiones__meta {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: var(--texto-2);
+}
+
+.versiones__fila-botones {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.versiones__error {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--borde-error);
+  background: var(--superficie-error);
+  border-radius: var(--radio-ajustado);
+  font-size: 11px;
+}
+
+.versiones__aviso {
+  margin: 0;
+  padding: 6px 8px;
+  background: var(--superficie-exito);
+  border-radius: var(--radio-ajustado);
+  font-size: 11px;
+  color: var(--exito);
+}
+
+/* ---- La diferencia estructural ------------------------------------------ */
+
+.versiones__diferencia {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borde);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.versiones__lista-cambios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.versiones__cambio {
+  border-left: 3px solid var(--borde);
+  padding-left: 8px;
+}
+
+.versiones__cambio--añadido {
+  border-left-color: var(--exito);
+}
+
+.versiones__cambio--eliminado {
+  border-left-color: var(--error);
+}
+
+.versiones__cambio--modificado {
+  border-left-color: var(--acento);
+}
+
+.versiones__titulo-cambio {
+  margin: 0;
+  font-size: var(--fuente-ui);
+}
+
+.versiones__etiqueta-tipo {
+  color: var(--texto-2);
+  font-size: 11px;
+}
+
+.versiones__campos,
+.versiones__sublista ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 11px;
+  color: var(--texto-2);
+}
+
+.versiones__sublista {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--texto-2);
+}
+
+/* ---- Guardar una versión nueva ------------------------------------------ */
+
+.versiones__crear {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--borde);
+  padding-top: 8px;
+}
+
+.versiones__entrada {
+  width: 100%;
+  resize: vertical;
+  min-height: 48px;
+  font: inherit;
+  color: var(--texto);
+  background: var(--fondo-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 6px 8px;
+}
+
+.versiones__entrada:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+.versiones__acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.versiones__restantes {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cursor fantasma del Modo IA (`components/cursor-ia.ts`). La punta de la
+   flecha está en la esquina superior izquierda del elemento, que es el punto
+   que se coloca sobre el centro del botón o de la clase. */
+.cursor-ia {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform 450ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 150ms ease-out;
+}
+
+.cursor-ia--visible {
+  opacity: 1;
+}
+
+.cursor-ia::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--acento);
+  clip-path: polygon(0 0, 0 78%, 24% 60%, 42% 100%, 56% 94%, 38% 55%, 70% 55%);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
+}
+
+.cursor-ia::after {
+  content: 'IA';
+  position: absolute;
+  top: 18px;
+  left: 14px;
+  padding: 1px 5px;
+  border-radius: var(--radio-ajustado);
+  background: var(--acento);
+  color: var(--fondo);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.cursor-ia--clic::before {
+  animation: cursor-ia-clic 220ms ease-out;
+}
+
+@keyframes cursor-ia-clic {
+  50% {
+    transform: scale(0.8);
+  }
+}
+
+/* La clase que la IA acaba de tocar, un momento. Contorno y no sombra: no es
+   una superficie en otra capa, es una marca sobre la propia clase. */
+.react-flow__node.nodo-ia {
+  outline: 3px solid transparent;
+  outline-offset: 3px;
+  border-radius: var(--radio-ajustado);
+  animation: nodo-ia-destello 1600ms ease-out;
+}
+
+@keyframes nodo-ia-destello {
+  0%,
+  60% {
+    outline-color: var(--acento);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-ia {
+    transition: none;
+  }
+
+  .cursor-ia--clic::before,
+  .react-flow__node.nodo-ia {
+    animation: none;
+  }
+}
+
+.modo-ia__auto {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  color: var(--texto-2);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* Mismo arreglo que `.codigo-recuperacion__casilla input`: la regla general de
+   `input` le pone relleno y borde, y la casilla se queda en un punto. */
+.modo-ia__auto input {
+  width: auto;
+  flex: none;
+  margin-top: 2px;
+  padding: 0;
+  accent-color: var(--acento);
+  cursor: pointer;
+}
+
+.modo-ia__aplicadas {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  color: var(--texto-2);
+  font-size: 12px;
+}
+
+.modo-ia__aplicadas li {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.modo-ia__revisar {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.modo-ia__compartir {
+  align-self: flex-start;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+/* Vista previa fantasma del Modo IA: lo que se perdería si se acepta un
+   borrado propuesto. Borde y trazo discontinuos, como algo que todavía está
+   pero puede dejar de estar. */
+.react-flow__node.nodo-ia-borrar {
+  outline: 2px dashed var(--error);
+  outline-offset: 3px;
+  border-radius: var(--radio-ajustado);
+  opacity: 0.6;
+}
+
+.react-flow__edge.arista-ia-borrar path {
+  stroke: var(--error);
+  stroke-dasharray: 6 4;
+}
+
+.modo-ia__conflictos {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  border-left: 3px solid var(--aviso);
+  color: var(--texto);
+  font-size: 12px;
+}
+
+.modo-ia__uso {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+/* Avatar de la IA (`components/AvatarIA.tsx`), en la cabecera del editor. Las
+   clases de utilidad del componente original (Tailwind) traducidas a CSS. */
+.avatar-ia {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin-right: 10px;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.avatar-ia:focus-visible,
+.avatar-ia--activo {
+  outline: 2px solid var(--acento);
+  outline-offset: 3px;
+}
+
+.avatar-ia__textura {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.2;
+  mix-blend-mode: overlay;
+}
+
+.avatar-ia__brillo,
+.avatar-ia__sombra {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.avatar-ia__sombra {
+  background: radial-gradient(circle at 62% 68%, rgba(0, 0, 0, 0.18) 0%, transparent 55%);
+  filter: blur(4px);
+}
+
+.avatar-ia__ojos {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transform: translateY(-2px);
+}
+
+.avatar-ia__ojo {
+  display: block;
+  width: 4px;
+  height: 6px;
+  border-radius: 50%;
+  animation: avatar-ia-parpadeo 3.6s ease-in-out infinite;
+}
+
+.avatar-ia__ojo--segundo {
+  animation-delay: 60ms;
+}
+
+@keyframes avatar-ia-parpadeo {
+  0%,
+  88%,
+  100% {
+    transform: scaleY(1);
+  }
+  93%,
+  97% {
+    transform: scaleY(0.07);
+  }
+}
+
+/* Pensando: los ojos miran a un lado y a otro mientras la IA trabaja. */
+.avatar-ia--pensando .avatar-ia__ojos {
+  animation: avatar-ia-pensando 1.4s ease-in-out infinite;
+}
+
+@keyframes avatar-ia-pensando {
+  0%,
+  100% {
+    transform: translate(-3px, -2px);
+  }
+  50% {
+    transform: translate(3px, -2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-ia__ojo,
+  .avatar-ia--pensando .avatar-ia__ojos {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Modo IA inmersivo
+   -------------------------------------------------------------------------- */
+
+/*
+  Pantalla inmersiva del Modo IA: el diagrama y la conversación son los protagonistas.
+  Remapeo de la paleta propia a los tokens base del editor.
+*/
+.editor--ia {
+  --fondo: var(--ia-fondo);
+  --fondo-2: var(--ia-fondo-2);
+  --fondo-3: var(--ia-fondo-3);
+  --borde: var(--ia-borde);
+  --borde-fuerte: var(--ia-borde-fuerte);
+  --realce: var(--ia-realce);
+  --texto: var(--ia-texto);
+  --texto-2: var(--ia-texto-2);
+  --acento: var(--ia-acento);
+  --acento-2: var(--ia-acento-2);
+  --sobre-acento: var(--ia-sobre-acento);
+}
+
+.editor--ia .barra {
+  justify-content: space-between;
+}
+
+/* La barra flotante taparía el minimapa, y un minimapa a medias no orienta. */
+.editor--ia .react-flow__minimap {
+  display: none;
+}
+
+.editor--ia .editor__cuerpo {
+  position: relative;
+  grid-template-columns: var(--ancho-izquierda, auto) minmax(0, 1fr);
+}
+
+.editor--ia .canaleta--derecha,
+.editor--ia .columna--derecha .canaleta,
+.editor--ia .columna--derecha .acoplado__cabecera {
+  display: none;
+}
+
+.editor--ia .columna--derecha {
+  position: absolute;
+  grid-column: 2;
+  grid-row: 1;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, calc(100% - 32px));
+  max-height: 45%;
+  height: 45%;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  border: 1px solid var(--borde);
+  background: var(--fondo-2);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor--ia .columna--derecha .acoplado {
+  border-bottom: none;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor--ia .columna--derecha .acoplado__cuerpo {
+  padding: 10px 12px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor--ia .columna--derecha .modo-ia {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor--ia .columna--derecha .modo-ia__transcripcion {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.editor--ia .columna--derecha .modo-ia__entrada {
+  flex-shrink: 0;
+}
+
+.barra__acciones-ia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.barra__boton--tema-ia,
+.barra__boton--icono-ia {
+  background: var(--fondo-3);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 4px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.barra__boton--tema-ia:hover,
+.barra__boton--icono-ia:hover {
+  background: var(--borde);
+}
+
+.barra__boton--salir-ia {
+  background: var(--fondo-3);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-ajustado);
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.barra__boton--salir-ia:hover {
+  background: var(--borde);
+}
+
+@media (max-width: 900px) {
+  .editor--ia .barra {
+    width: 100%;
+  }
+
+  .editor--ia .editor__cuerpo {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  /* Abierta taparía casi todo el lienzo que este modo quiere dejar a la vista. */
+  .editor--ia .columna--izquierda {
+    display: none;
+  }
+
+  .editor--ia .columna--derecha {
+    top: auto;
+    left: 0;
+    right: 0;
+    transform: none;
+    width: 100%;
+    bottom: 0;
+    max-height: 45%;
+    height: 45%;
+    border-radius: var(--radio) var(--radio) 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    z-index: 10;
+  }
+
+  .editor--ia .bienvenida-ia,
+  .editor--ia .orbe-ia {
+    grid-column: 1 / -1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Bienvenida del Modo IA
+   -------------------------------------------------------------------------- */
+
+.bienvenida-ia {
+  position: absolute;
+  grid-column: 2;
+  grid-row: 1;
+  /* Centrada en lo que deja libre la barra flotante, que mide un 45 % del alto. */
+  inset: 0 0 calc(45% + 16px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.7s ease;
+}
+
+/*
+  Desenfoca y oscurece el proyecto mientras se ven la bienvenida o el globo, para
+  que se lean sobre cualquier diagrama. Abarca también lo que tapa la barra
+  flotante: si acabara donde acaba el título, se vería un corte recto en mitad
+  del lienzo. Oculto con `visibility`, para no calcular el desenfoque sin verlo.
+*/
+.velo-ia {
+  position: absolute;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: var(--ia-velo);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.5s ease, visibility 0s linear 0.5s;
+}
+
+.velo-ia--visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.4s ease, visibility 0s;
+}
+
+.bienvenida-ia--oculta {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.bienvenida-ia--desvaneciendo {
+  opacity: 0;
+}
+
+.bienvenida-ia__halo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, black 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side, black 55%, transparent 100%);
+}
+
+.bienvenida-ia__blob {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.bienvenida-ia__blob--0 {
+  left: 4%;
+  top: 8%;
+  width: 62%;
+  height: 78%;
+}
+
+.bienvenida-ia__blob--1 {
+  left: 44%;
+  top: 22%;
+  width: 54%;
+  height: 70%;
+}
+
+.bienvenida-ia__blob--2 {
+  left: 30%;
+  top: 44%;
+  width: 44%;
+  height: 56%;
+}
+
+.bienvenida-ia__lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.bienvenida-ia__titulo {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  text-align: center;
+  font-family: var(--fuente);
+}
+
+.bienvenida-ia__titulo-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Orbe IA (pensando)
+   -------------------------------------------------------------------------- */
+
+.orbe-ia {
+  position: absolute;
+  grid-column: 2;
+  grid-row: 1;
+  inset: 0 0 calc(45% + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+.orbe-ia--saliendo {
+  opacity: 0;
+}
+
+.orbe-ia__lienzo {
+  width: 220px;
+  height: 220px;
+  pointer-events: none;
+}
+
+.orbe-ia__etiqueta {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ia-sobre-velo);
+  display: inline-flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.orbe-ia__puntos::after {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  text-align: left;
+  animation: orbe-puntos 1.4s infinite steps(4, start);
+}
+
+.orbe-ia__puntos--estatico::after {
+  animation: none;
+  content: '...';
+}
+
+@keyframes orbe-puntos {
+  0% {
+    content: '';
+  }
+  25% {
+    content: '.';
+  }
+  50% {
+    content: '..';
+  }
+  75% {
+    content: '...';
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbe-ia__puntos::after {
+    animation: none;
+    content: '...';
+  }
+}
+
+

@@ -1,0 +1,184 @@
+# {{{project.artifactId}}}
+
+{{{project.description}}}
+
+Proyecto Spring Boot generado automáticamente a partir de un diagrama de clases UML.
+Arquitectura en cuatro capas: entidad, repositorio, servicio y controlador REST.
+
+## Requisitos
+
+- Java {{{project.javaVersion}}}
+- Maven 3.9 o superior
+- PostgreSQL 16 (o Docker)
+
+## Puesta en marcha
+
+En Windows, un solo comando levanta Postgres (en Docker) y el backend:
+
+```bash
+run.bat
+```
+
+Espera a que el contenedor de la base de datos pase a "healthy" antes de
+arrancar Spring, así que no hace falta ningún paso previo ni esperar a mano.
+
+En otros sistemas, o si prefieres controlar cada paso por separado:
+
+```bash
+docker compose up -d --wait        # levanta la base de datos
+docker compose port db 5432        # devuelve 127.0.0.1:PUERTO
+export DB_PORT=PUERTO              # el contenedor no usa un puerto fijo
+export DB_USER=postgres DB_PASSWORD=postgres
+mvn spring-boot:run                # arranca la aplicación
+```
+
+El paso del puerto no es opcional: el contenedor pide al sistema un puerto libre
+en vez de tomar el 5432. La sección «Variables de entorno» explica por qué.
+
+El proyecto no incluye el wrapper de Maven (`mvnw`): añadirlo requiere un binario
+que el generador no puede producir. Si lo quieres, `mvn wrapper:wrapper` lo crea.
+
+La API queda expuesta en `http://localhost:8080`.
+
+## Esquema de base de datos
+
+El esquema lo gestiona Flyway a partir de las migraciones versionadas de
+`src/main/resources/db/migration`. Hibernate está configurado en modo
+`validate`: no crea ni modifica tablas, solo comprueba que el mapeo coincide
+con el esquema real. Si la validación falla al arrancar, el desajuste está
+entre la migración y las entidades, no en la configuración.
+
+## Endpoints generados
+
+{{#each entities}}
+{{#unless this.isAbstract}}
+### {{{this.className}}}
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/{{{this.restPath}}}` | Lista todos los registros |
+| GET | `/api/{{{this.restPath}}}/{id}` | Obtiene uno por identificador |
+| POST | `/api/{{{this.restPath}}}` | Crea un registro |
+| PUT | `/api/{{{this.restPath}}}/{id}` | Actualiza un registro existente |
+| DELETE | `/api/{{{this.restPath}}}/{id}` | Elimina un registro |
+
+{{/unless}}
+{{/each}}
+
+## Probar en Postman
+
+El proyecto trae `postman_collection.json` en la raíz, listo para importar en
+Postman (`File > Import`). Una carpeta por entidad —listar, crear, buscar y
+actualizar—, ordenadas para que cada entidad se cree después de aquellas a las
+que apunta, y una carpeta final `Limpieza` con los borrados en orden inverso.
+La variable de colección `baseUrl` apunta a `http://localhost:8080`; cámbiala
+ahí si el backend corre en otro puerto.
+
+Pensada para ejecutarse entera con la base vacía (`Run collection` en Postman,
+o `npx newman run postman_collection.json`): cada alta guarda el id que
+devuelve la API en una variable de la colección (por ejemplo `clienteId`) que
+usan las peticiones siguientes y las claves ajenas, y cada petición comprueba
+su código de estado. Los valores únicos llevan la variable dinámica
+`$timestamp` para que una segunda ejecución no choque con la primera. Si lanzas
+una petición suelta, ejecuta antes el alta de las entidades de las que depende.
+
+## Manifiesto del asistente
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/asistente/manifiesto` | Describe este backend para la app móvil |
+
+La app móvil del asistente de voz es **una sola aplicación para todos los
+proyectos generados**. No conoce {{#each entities}}{{#unless @first}}, {{/unless}}`{{{this.className}}}`{{/each}}
+ni ninguna otra clase de este
+diagrama: al conectarse pide este documento y de él deduce las pantallas, los
+formularios y las órdenes de voz que reconoce. La alternativa —generar un
+proyecto Flutter distinto por diagrama— obligaría a recompilar e instalar un APK
+cada vez que alguien mueve una caja en el lienzo.
+
+El documento se sirve con `ETag`. La app pregunta por él en cada arranque, así
+que conviene mandar `If-None-Match` y quedarse con el 304 cuando no ha cambiado:
+
+```bash
+curl -i http://localhost:8080/asistente/manifiesto
+curl -i -H 'If-None-Match: "<el etag que devolvió>"' http://localhost:8080/asistente/manifiesto
+```
+
+De cada entidad describe la ruta REST, cómo se nombra al hablar (singular y
+plural), los campos con su tipo, cuáles son obligatorios, la lista cerrada de
+valores de cada enumerado, qué acciones exigen confirmación en voz alta y qué
+otras entidades desaparecen si se borra —para que el aviso hablado pueda decir
+«esto también eliminará sus líneas» en vez de un «¿seguro?» genérico.
+
+El fichero está en `src/main/resources/asistente/manifiesto.json` y se puede
+abrir y leer. Se regenera con el proyecto: no lo edites a mano.
+
+## Reintentos sin conexión: `Idempotency-Key`
+
+El asistente móvil guarda cada orden dictada en una bandeja de salida y la
+reenvía al recuperar la red. Si el servidor escribe y la respuesta se pierde por
+el camino, el móvil no distingue «no llegó» de «llegó y no me enteré», así que
+reenvía; sin nada que lo impida, una cita dictada una vez acaba siendo tres.
+
+Cualquier `POST`, `PUT`, `PATCH` o `DELETE` acepta la cabecera:
+
+```bash
+curl -X POST http://localhost:8080/api/RUTA \
+     -H 'Content-Type: application/json' \
+     -H 'Idempotency-Key: dictado-2f8c1ab94e7d4c02' \
+     -d '{ ... }'
+```
+
+Reglas:
+
+- La clave debe generarla el cliente **en el momento de dictar**, no al enviar.
+  Si se generase al enviar, cada reintento traería una clave distinta y no
+  habría nada que comparar.
+- Entre 8 y 120 caracteres alfanuméricos, punto, dos puntos, guion o subrayado.
+- Repetir la petición devuelve la respuesta guardada, con el mismo cuerpo y el
+  mismo código, y añade `Idempotent-Replay: true`.
+- Reutilizar la clave con un cuerpo distinto devuelve `409`: una clave
+  identifica una orden concreta, no una sesión.
+- Sin la cabecera todo funciona como siempre. Es opcional: el cliente web no la
+  necesita porque tiene al usuario delante para ver qué ha pasado.
+
+Solo se guardan las respuestas de éxito, en la tabla `idempotencia`: un fallo no
+dejó nada escrito, así que repetirlo no duplica nada, y guardar un `500`
+transitorio quemaría la clave para siempre. Ningún proceso purga esa tabla
+automáticamente —es una decisión de operación—; la sentencia de limpieza está
+comentada en `V3__idempotencia.sql`.
+
+## Variables de entorno
+
+| Variable | Valor por defecto |
+| --- | --- |
+| `DB_HOST` | `localhost` |
+| `DB_PORT` | `5432` (lo sobreescribe `run.bat`, ver abajo) |
+| `DB_NAME` | `{{{project.databaseName}}}` |
+| `DB_USER` | `postgres` |
+| `DB_PASSWORD` | `postgres` |
+| `SERVER_PORT` | `8080` |
+
+El contenedor de Postgres **no publica un puerto fijo en el host**: pide al
+sistema operativo uno libre. Un puerto fijo es poco fiable en Windows, porque si
+una instalación nativa de Postgres ya escucha ahí, el proxy de Docker Desktop
+hace el bind sin error visible pero las conexiones las atiende el servicio
+nativo; el resultado es un contenedor "healthy" y un Spring que falla con «no
+existe la base de datos» o «la autentificación password falló» sin motivo
+aparente.
+
+`run.bat` resuelve esto preguntando el puerto en cada arranque y pasándolo en
+`DB_PORT`. También fija `DB_USER` y `DB_PASSWORD`, porque Spring da prioridad a
+las variables de entorno y una `DB_PASSWORD` heredada del entorno de Windows
+—puesta en su día para otra base— rompería la autenticación. Si arrancas a mano,
+haz lo mismo:
+
+```bash
+docker compose port db 5432   # p. ej. 127.0.0.1:49162 -> usa ese puerto en DB_PORT
+```
+
+## Regeneración
+
+Este código es un punto de partida, no un artefacto de solo lectura. Si vuelves
+a generar sobre el mismo directorio, se sobrescribirá. Mueve la lógica de
+negocio propia a clases que el generador no produzca antes de regenerar.
